@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forja de Homebrew e Balanceador de Ameaças (D&amp;D 2024)</title>
+<style>
+:root{--bg:#0c0d12;--p:#161922;--p2:#1f232f;--ouro:#b8973f;--ouro2:#e0c36a;--car:#9b2335;--tx:#e8e4da;--mut:#9a98a3;--perg:#f4ead2;--tinta:#2a1a12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;border-bottom:2px solid var(--ouro);background:var(--p)}
+h1{font:600 19px Georgia,serif;color:var(--ouro2);margin:0;flex:1}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 14px;background:var(--p)}
+nav button{white-space:nowrap}
+button,input,select,textarea{font:inherit;color:var(--tx);background:var(--p2);border:1px solid #454a5c;border-radius:6px;padding:7px 9px}
+button{cursor:pointer;border-color:var(--ouro)}
+button:hover{background:#2b3040}
+button.on,button.pri{background:var(--car);border-color:var(--ouro2)}
+input,select,textarea{width:100%;min-width:0}
+input[type=checkbox]{width:auto}
+:focus-visible{outline:2px solid var(--ouro2);outline-offset:1px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px;max-width:1400px;margin:0 auto}
+section.box{background:var(--p);border:1px solid var(--ouro);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font:600 15px Georgia,serif;color:var(--ouro2);margin:0 0 8px}
+label{display:block;font-size:12px;color:var(--mut)}
+label.ck{display:flex;gap:6px;align-items:center}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.g6{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.item{border:1px solid #3a3f50;border-radius:8px;padding:8px;margin-top:8px}
+.mut{color:var(--mut);font-size:12px}
+.meter{height:12px;background:#000;border-radius:6px;overflow:hidden;border:1px solid #454a5c}
+.meter i{display:block;height:100%;background:var(--ouro)}
+.selo{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;margin:2px 4px 2px 0}
+.ok{background:#1f5a35}.med{background:#7a5a10}.ruim{background:var(--car)}
+.card{background:var(--perg);color:var(--tinta);border-radius:6px;padding:16px 18px;font-family:Georgia,serif;border-top:6px solid var(--car);border-bottom:6px solid var(--car);overflow-wrap:anywhere}
+.card h3{color:#7a1f1f;font-size:24px;margin:0;font-variant:small-caps}
+.card h4{color:#7a1f1f;border-bottom:1px solid #7a1f1f;margin:12px 0 4px;font-size:18px;font-variant:small-caps}
+.card hr{border:0;height:2px;background:#7a1f1f;margin:8px 0}
+.card p{margin:4px 0;white-space:pre-line}
+.abil{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;font-size:13px}
+#toast{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:var(--p2);border:1px solid var(--ouro);border-radius:8px;padding:8px 14px;z-index:9;pointer-events:none;max-width:92vw}
+#modal{position:fixed;inset:0;background:#000b;z-index:8;display:grid;place-items:center;padding:14px}
+#modal>div{background:var(--p);border:2px solid var(--ouro);border-radius:10px;padding:18px;max-width:420px}
+[hidden]{display:none!important}
+#tour{background:var(--p2);border:2px solid var(--ouro2);border-radius:10px;padding:12px;margin-bottom:12px;scroll-margin-top:8px}
+#tour p{margin:6px 0;white-space:pre-line}
+.alvo{box-shadow:0 0 0 2px var(--ouro2),0 0 18px #e0c36a80}
+@media screen and (min-width:768px){#right{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}}
+@media(max-width:767px){main{grid-template-columns:1fr;padding:8px}h1{font-size:15px}header,nav{padding:6px 8px}.g6{grid-template-columns:repeat(3,1fr)}}
+@media print{body{background:#fff}header,nav,#left,#telemetria,#toast,#modal,footer,.noprint{display:none!important}main{display:block;padding:0}.card{background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚒ Forja de Homebrew · D&amp;D 2024</h1>
+  <button data-action="tour">Tutorial</button>
+  <button data-action="ver">Ver cartão</button>
+  <button data-action="print">Imprimir / PDF</button>
+</header>
+<nav id="tabs"></nav>
+<main>
+  <div id="left"></div>
+  <div id="right"><section class="box" id="telemetria" aria-live="polite"></section><div id="card"></div></div>
+</main>
+<footer class="mut" style="text-align:center;padding:8px">Os modelos prontos incluem material do System Reference Document 5.2 (SRD 5.2) da Wizards of the Coast LLC, disponível em https://www.dndbeyond.com/srd, sob a licença Creative Commons Atribuição 4.0 (https://creativecommons.org/licenses/by/4.0/legalcode). Os valores foram resumidos e traduzidos.</footer>
+<input type="file" id="file" accept=".json,application/json" hidden data-action="arquivo">
+<div id="toast" role="status" hidden></div>
+<div id="modal" role="dialog" aria-modal="true" hidden><div><p id="mtxt"></p><div class="row"><button class="pri" data-action="sim">Confirmar</button><button data-action="nao">Cancelar</button></div></div></div>
+<script>
+"use strict";
+/* ---------- Tabelas ---------- */
+const CRS=["0","1/8","1/4","1/2",...Array.from({length:30},(_,i)=>String(i+1))];
+const XP=[10,25,50,100,200,450,700,1100,1800,2300,2900,3900,5000,5900,7200,8400,10000,11500,13000,15000,18000,20000,22000,25000,33000,41000,50000,62000,75000,90000,105000,120000,135000,155000];
+// Medianas por ND dos 330 monstros do SRD 5.2 (ND 0 a 30), suavizadas. PV e CA já incluem os ajustes da balança.
+const MEDIANA={"pv":[3,9,14,22,27,48,65,90,110,123,137,138,165,194,204,233,262,291,320,349,378,407,436,465,494,523,552,581,610,639,668,697,726,755],"ca":[12,12,12,12,13,13,15,15,15,15,17,17,18,18,18,18,18,19,19,19,20,20,20,21,21,22,22,22,23,23,23,24,24,24],"dpr":[1,5,7,8,11,15,24,29,34,49,52,57,61,64,79,87,95,102,110,118,125,133,141,148,156,164,171,179,187,194,202,210,217,225],"atk":[2,4,4,4,5,5,5,6,7,7,7,7,10,10,10,10,11,11,12,12,13,13,14,14,15,15,16,16,17,17,18,18,19,19],"cd":[11,11,11,11,11,12,12,15,15,15,15,15,17,17,17,17,18,18,19,19,20,21,21,22,22,23,23,24,24,25,25,26,26,27]};
+const PB=nd=>nd<=7?2:2+Math.floor((nd-8)/4); // índice 4 = ND 1
+// [PB, CA, PVmin, PVmax, ataque, DPRmin, DPRmax, CD]; cada faixa vai do meio do caminho até o ND anterior ao meio do próximo
+const faixaDe=(v,i)=>{const de=i?Math.floor((v[i-1]+v[i])/2)+1:0,ate=i<33?Math.floor((v[i]+v[i+1])/2):2*v[i]-de;return[de,Math.max(de,ate)]};
+const BASE=CRS.map((_,i)=>[PB(i-3<1?1:i-3),MEDIANA.ca[i],...faixaDe(MEDIANA.pv,i),MEDIANA.atk[i],...faixaDe(MEDIANA.dpr,i),MEDIANA.cd[i]]);
+const dprMin=i=>BASE[i][5];
+// XP por personagem (Guia do Mestre 2024): [Baixa, Moderada, Alta], níveis 1–20
+const ORC=[[50,75,100],[100,150,200],[150,225,400],[250,375,500],[500,750,1100],[600,1000,1400],[750,1300,1700],[1000,1700,2100],[1300,2000,2600],[1600,2300,3100],[1900,2900,4100],[2200,3700,4700],[2600,4200,5400],[2900,4900,6200],[3300,5400,7800],[3800,6100,9800],[4500,7200,11700],[5000,8700,14200],[5500,10700,17200],[6400,13200,22000]];
+// arquétipo: [CA, linha de PV, linha de DPR, ataque, CD] (linhas = degraus de ND em relação ao alvo)
+const ARQ={"Bruto":[-1,1,0,0,0],"Artilheiro":[-1,-1,0,1,0],"Controlador":[0,-1,-1,0,1],"Emboscador":[1,-1,0,0,0],"Chefe Solo":[0,0,0,0,0]};
+const COND={"Agarrado":"Deslocamento 0; Desvantagem em ataques contra alvos que não sejam quem agarra.","Amedrontado":"Desvantagem em testes e ataques enquanto vê a fonte do medo; não pode se aproximar dela.","Atordoado":"Incapacitado; falha em salvaguardas de Força e Destreza; ataques contra ele têm Vantagem.","Caído":"Só rasteja; Desvantagem nos ataques; atacantes a 1,5 m têm Vantagem, os demais Desvantagem.","Cego":"Não enxerga; ataques contra ele têm Vantagem e os dele, Desvantagem.","Contido":"Deslocamento 0; ataques contra ele têm Vantagem, os dele Desvantagem; Desvantagem em salvaguardas de Destreza.","Enfeitiçado":"Não pode atacar quem o enfeitiçou, que tem Vantagem em interações sociais.","Envenenado":"Desvantagem em ataques e testes de atributo.","Incapacitado":"Sem ações, Ações Bônus ou Reações; perde a Concentração.","Inconsciente":"Incapacitado e Caído; falha em For e Des; ataques têm Vantagem e acertos a 1,5 m são críticos.","Invisível":"Vantagem na Iniciativa e nos ataques; ataques contra ele têm Desvantagem.","Paralisado":"Incapacitado; falha em For e Des; ataques têm Vantagem e acertos a 1,5 m são críticos.","Petrificado":"Vira pedra: Incapacitado, Resistência a todo dano, falha em For e Des.","Surdo":"Não ouve e falha em testes que exijam audição."};
+for(let n=1;n<=6;n++)COND["Exaustão "+n]=n===6?"A criatura morre.":`Testes de d20 sofrem −${n*2}; Deslocamento reduzido em ${(n*1.5).toLocaleString("pt-BR")} m.`;
+const MAESTRIA={"Afligir (Vex)":"Ao acertar e causar dano, tem Vantagem no próximo ataque contra o alvo até o fim do seu próximo turno.","Ágil (Nick)":"O ataque extra da propriedade Leve faz parte da ação Atacar, não da Ação Bônus (1 vez por turno).","Derrubar (Topple)":"Ao acertar, o alvo faz salvaguarda de Constituição (CD 8 + mod. + PB) ou fica Caído.","Drenar (Sap)":"Ao acertar, o alvo tem Desvantagem no próximo ataque dele antes do seu próximo turno.","Empurrar (Push)":"Ao acertar, empurra um alvo Grande ou menor até 3 m.","Lentidão (Slow)":"Ao acertar e causar dano, reduz o Deslocamento do alvo em 3 m até o seu próximo turno.","Raspar (Graze)":"Se errar, causa dano igual ao modificador de atributo usado.","Trespassar (Cleave)":"Ao acertar, ataque corpo a corpo contra uma segunda criatura a 1,5 m da primeira (1 vez por turno)."};
+const TIPOS_ACAO={acao:"Ação (parte do Ataque Múltiplo)",recarga:"Recarga ou usos por dia",bonus:"Ação Bônus",reacao:"Reação",lendaria:"Ação Lendária",traco:"Traço"};
+const RAR=["Comum","Incomum","Raro","Muito Raro","Lendário","Artefato"];
+const ITENS=["Arma","Armadura","Escudo","Item Maravilhoso","Anel","Cajado/Varinha","Poção/Pergaminho"];
+const ATIV=["Passivo","Ação","Ação Bônus","Reação"];
+const ATRIB=["Força","Destreza","Constituição","Inteligência","Sabedoria","Carisma"];
+const RECARGAS=["5–6","6","4–6","1/dia","2/dia","3/dia"];
+const emArea=a=>a.modo==="salv"||a.modo!=="ataque"&&a.area;
+const ABI=[["str","FOR"],["dex","DES"],["con","CON"],["int","INT"],["wis","SAB"],["cha","CAR"]];
+
+/* Modelos: criaturas resumidas do SRD 5.2 (CC BY 4.0), as mesmas do Escudo do Mestre. */
+const MODELOS=[{"nome":"Plebeu (NPC)","nd":"0","tamanho":"Médio","especie":"Humanoide","ca":10,"pv":4,"desl":"9 m","atk":2,"acoes":[{"tipo":"acao","nome":"Clava","qtd":1,"dano":"1d4","dtipo":"concussão","texto":"Alcance 1,5m."},{"tipo":"traco","nome":"Traços","texto":"Civil comum, aldeão, comerciante ou camponês."}],"str":10,"dex":10,"con":10,"int":10,"wis":10,"cha":10},{"nome":"Bandido","nd":"1/8","tamanho":"Médio","especie":"Humanoide","ca":12,"pv":11,"desl":"9 m","atk":3,"acoes":[{"tipo":"acao","nome":"Cimitarra","qtd":1,"dano":"1d6+1","dtipo":"cortante","texto":"Alcance 1,5m."},{"tipo":"acao","nome":"Besta Leve","qtd":0,"dano":"1d8+1","dtipo":"perfurante","texto":"Alcance 24/96m."},{"tipo":"traco","nome":"Traços","texto":"Armadura de Couro, Cimitarra e Besta Leve."}],"str":11,"dex":12,"con":12,"int":10,"wis":10,"cha":10},{"nome":"Cultista","nd":"1/8","tamanho":"Médio","especie":"Humanoide","ca":12,"pv":9,"desl":"9 m","atk":3,"acoes":[{"tipo":"acao","nome":"Foice Ritual","qtd":1,"dano":"1d4+1+1","dtipo":"cortante e necrótico","texto":"Alcance 1,5m."},{"tipo":"traco","nome":"Traços","texto":"Devoção Sombria: Vantagem contra Amedrontado e Enfeitiçado."}],"str":11,"dex":12,"con":10,"int":10,"wis":11,"cha":10},{"nome":"Guarda","nd":"1/8","tamanho":"Médio","especie":"Humanoide","ca":16,"pv":11,"desl":"9 m","atk":3,"acoes":[{"tipo":"acao","nome":"Lança","qtd":1,"dano":"1d6+1","dtipo":"perfurante","texto":"Alcance 1,5m ou arremesso 6/18m."},{"tipo":"traco","nome":"Traços","texto":"Camisão de Malha + Escudo. Percepção +2."}],"str":13,"dex":12,"con":12,"int":10,"wis":11,"cha":10},{"nome":"Kobold","nd":"1/8","tamanho":"Pequeno","especie":"Dragão","ca":14,"pv":7,"desl":"9 m","atk":4,"acoes":[{"tipo":"acao","nome":"Adaga","qtd":1,"dano":"1d4+2","dtipo":"perfurante","texto":"Alcance 1,5m."},{"tipo":"acao","nome":"Funda","qtd":0,"dano":"1d4+2","dtipo":"concussão","texto":"Alcance 9/36m."},{"tipo":"traco","nome":"Traços","texto":"Táticas de Matilha (Vantagem se aliado estiver a 1,5m do alvo). Sensibilidade à Luz Solar."}],"str":7,"dex":15,"con":9,"int":8,"wis":7,"cha":8},{"nome":"Rato Gigante","nd":"1/8","tamanho":"Pequeno","especie":"Besta","ca":13,"pv":7,"desl":"9 m, Escalada 9 m","atk":5,"acoes":[{"tipo":"acao","nome":"Mordida","qtd":1,"dano":"1d4+3","dtipo":"perfurante","texto":"Alcance 1,5m."},{"tipo":"traco","nome":"Traços","texto":"Táticas de Matilha. Faro Aguçado. Visão no Escuro 18m."}],"str":7,"dex":16,"con":11,"int":2,"wis":10,"cha":4},{"nome":"Goblin Guerreiro","nd":"1/4","tamanho":"Pequeno","especie":"Feérico","ca":15,"pv":10,"desl":"9 m","atk":4,"acoes":[{"tipo":"acao","nome":"Cimitarra","qtd":1,"dano":"1d6+2","dtipo":"cortante","texto":"Alcance 1,5m (+2 dano se tiver Vantagem)."},{"tipo":"acao","nome":"Arco Curto","qtd":0,"dano":"1d6+2","dtipo":"perfurante","texto":"Alcance 24/96m (+2 dano se tiver Vantagem)."},{"tipo":"traco","nome":"Traços","texto":"Fuga Ágil: Pode Desengajar ou Esconder como Ação Bônus."}],"str":8,"dex":15,"con":10,"int":10,"wis":8,"cha":8},{"nome":"Esqueleto","nd":"1/4","tamanho":"Médio","especie":"Morto-vivo","ca":14,"pv":13,"desl":"9 m","atk":5,"acoes":[{"tipo":"acao","nome":"Espada Curta","qtd":1,"dano":"1d6+3","dtipo":"perfurante","texto":"Alcance 1,5m."},{"tipo":"acao","nome":"Arco Curto","qtd":0,"dano":"1d6+3","dtipo":"perfurante","texto":"Alcance 24/96m."},{"tipo":"traco","nome":"Traços","texto":"Vulnerável a Concussão. Imune a Veneno e Exaustão."}],"str":10,"dex":16,"con":15,"int":6,"wis":8,"cha":5},{"nome":"Zumbi","nd":"1/4","tamanho":"Médio","especie":"Morto-vivo","ca":8,"pv":15,"desl":"6 m","atk":3,"acoes":[{"tipo":"acao","nome":"Pancada","qtd":1,"dano":"1d8+1","dtipo":"concussão","texto":"Alcance 1,5m."},{"tipo":"traco","nome":"Traços","texto":"Fortitude Morta-Viva: Ao cair a 0 PV, faz teste de CON (CD 5 + dano) para ficar com 1 PV (exceto Radiante/Crítico)."}],"str":13,"dex":6,"con":16,"int":3,"wis":6,"cha":5},{"nome":"Lobo","nd":"1/4","tamanho":"Médio","especie":"Besta","ca":12,"pv":11,"desl":"12 m","atk":4,"acoes":[{"tipo":"acao","nome":"Mordida","qtd":1,"dano":"1d6+2","dtipo":"perfurante","texto":"Alvo Médio ou menor fica Caído."},{"tipo":"traco","nome":"Traços","texto":"Táticas de Matilha: Vantagem no ataque se um aliado estiver a 1,5m do alvo."}],"str":14,"dex":15,"con":12,"int":3,"wis":12,"cha":6},{"nome":"Gnoll","nd":"1/2","tamanho":"Médio","especie":"Corruptor","ca":15,"pv":27,"desl":"9 m","atk":4,"acoes":[{"tipo":"acao","nome":"Dilacerar","qtd":1,"dano":"1d6+2","dtipo":"perfurante","texto":"Alcance 1,5m."},{"tipo":"acao","nome":"Arco de Osso","qtd":0,"dano":"1d10+1","dtipo":"perfurante","texto":"Alcance 45/180m.","bonus":"3"},{"tipo":"traco","nome":"Traços","texto":"Frenesi (Ação Bônus): Ao reduzir criatura a 0 PV, move metade e faz 1 ataque de Mordida."}],"str":14,"dex":12,"con":11,"int":6,"wis":10,"cha":7},{"nome":"Aranha Gigante","nd":"1","tamanho":"Grande","especie":"Besta","ca":14,"pv":26,"desl":"9 m, Escalada 9 m","atk":5,"acoes":[{"tipo":"acao","nome":"Mordida Venenosa","qtd":1,"dano":"1d8+3+2d6","dtipo":"perfurante e veneno","texto":"Alcance 1,5m."},{"tipo":"recarga","nome":"Teia","qtd":1,"dano":"","dtipo":"","texto":"Salvaguarda DES CD 13; na falha o alvo fica Contido.","modo":"salv","atrib":"Destreza","bonus":"13","area":true},{"tipo":"traco","nome":"Traços","texto":"Escalada Aracnídea (anda no teto). Sentido na Teia. Percepção às Cegas 3m."}],"str":14,"dex":16,"con":12,"int":2,"wis":11,"cha":4},{"nome":"Hobgoblin","nd":"1/2","tamanho":"Médio","especie":"Feérico","ca":18,"pv":11,"desl":"9 m","atk":3,"acoes":[{"tipo":"acao","nome":"Espada Longa","qtd":1,"dano":"2d10+1","dtipo":"cortante","texto":"Alcance 1,5m."},{"tipo":"acao","nome":"Arco Longo","qtd":0,"dano":"1d8+1+3d4","dtipo":"perfurante e veneno","texto":"Alcance 45/180m."},{"tipo":"traco","nome":"Traços","texto":"Táticas de Matilha (Vantagem se um aliado estiver a 1,5m do alvo). Proficiente em Iniciativa (+3)."}],"str":13,"dex":12,"con":12,"int":10,"wis":10,"cha":9},{"nome":"Bugbear","nd":"1","tamanho":"Médio","especie":"Feérico","ca":14,"pv":33,"desl":"9 m","atk":4,"acoes":[{"tipo":"acao","nome":"Agarrão","qtd":1,"dano":"2d6+2","dtipo":"concussão","texto":"Alcance 3m. Alvo Médio ou menor fica Agarrado (CD 12 para escapar)."},{"tipo":"acao","nome":"Martelo Leve","qtd":0,"dano":"3d4+2","dtipo":"concussão","texto":"Alcance 3m ou arremesso 6/18m."},{"tipo":"traco","nome":"Traços","texto":"Sequestrar: não gasta deslocamento extra ao arrastar quem está Agarrando."}],"str":15,"dex":14,"con":13,"int":8,"wis":11,"cha":9},{"nome":"Orc Guerreiro","nd":"1/2","tamanho":"Médio","especie":"Humanoide","ca":13,"pv":15,"desl":"9 m","atk":5,"acoes":[{"tipo":"acao","nome":"Machado Grande","qtd":1,"dano":"1d12+3","dtipo":"cortante","texto":"Alcance 1,5m."},{"tipo":"acao","nome":"Azagaia","qtd":0,"dano":"1d6+3","dtipo":"perfurante","texto":"Alcance 9/36m."},{"tipo":"traco","nome":"Traços","texto":"Agressivo: Como Ação Bônus, move até o deslocamento total em direção a um inimigo."}],"str":16,"dex":12,"con":16,"int":7,"wis":11,"cha":10},{"nome":"Carniçal (Ghoul)","nd":"1","tamanho":"Médio","especie":"Morto-vivo","ca":12,"pv":22,"desl":"9 m","atk":4,"acoes":[{"tipo":"acao","nome":"Mordida","qtd":2,"dano":"1d6+2+1d6","dtipo":"perfurante e necrótico","texto":"Ataques Múltiplos: 2 Mordidas."},{"tipo":"acao","nome":"Garra","qtd":0,"dano":"1d4+2","dtipo":"cortante","texto":"Alvo não-elfo e não morto-vivo: CON CD 10 ou fica Paralisado."},{"tipo":"traco","nome":"Traços","texto":"Imune a Veneno, Enfeitiçado e Exaustão. Visão no Escuro 18m."}],"str":13,"dex":15,"con":10,"int":7,"wis":10,"cha":6},{"nome":"Espião (NPC)","nd":"1","tamanho":"Médio","especie":"Humanoide","ca":12,"pv":27,"desl":"9 m","atk":4,"acoes":[{"tipo":"acao","nome":"Espada Curta","qtd":1,"dano":"1d6+2+2d6","dtipo":"perfurante e veneno","texto":"Alcance 1,5m."},{"tipo":"acao","nome":"Besta de Mão","qtd":0,"dano":"1d6+2+2d6","dtipo":"perfurante e veneno","texto":"Alcance 9/36m."},{"tipo":"traco","nome":"Traços","texto":"Iniciativa Proficiente (+4). Ação Ardilosa (Bônus)."}],"str":10,"dex":15,"con":10,"int":12,"wis":14,"cha":16},{"nome":"Mago Aprendiz (NPC)","nd":"1/2","tamanho":"Médio","especie":"Humanoide","ca":12,"pv":16,"desl":"9 m","atk":4,"acoes":[{"tipo":"acao","nome":"Raio de Fogo","qtd":1,"dano":"1d10","dtipo":"fogo","texto":"Truque à distância (36m)."},{"tipo":"acao","nome":"Dardo Místico","qtd":0,"dano":"3d4+3","dtipo":"força","texto":"Acerto automático (1º círculo)."},{"tipo":"traco","nome":"Traços","texto":"CD de Magia 12. Possui Escudo Arcano (+5 CA como reação, 2 espaços)."}],"str":8,"dex":12,"con":11,"int":15,"wis":12,"cha":10},{"nome":"Sacerdote (NPC)","nd":"2","tamanho":"Médio","especie":"Humanoide","ca":13,"pv":38,"desl":"9 m","atk":5,"acoes":[{"tipo":"acao","nome":"Maça","qtd":2,"dano":"1d6+3+2d4","dtipo":"concussão e radiante","texto":"Ataques Múltiplos: 2 ataques."},{"tipo":"acao","nome":"Chama Radiante","qtd":0,"dano":"2d10","dtipo":"radiante","texto":"Alcance 18m."},{"tipo":"traco","nome":"Traços","texto":"CD de Magia 13. Magias: Palavra Curativa, Bênção, Dissipar Magia, Restauração Menor (Auxílio Divino 3/dia)."}],"str":16,"dex":10,"con":12,"int":13,"wis":16,"cha":13},{"nome":"Cubo Gelatinoso","nd":"2","tamanho":"Grande","especie":"Gosma","ca":6,"pv":63,"desl":"4,5 m","atk":4,"acoes":[{"tipo":"acao","nome":"Pseudópode","qtd":1,"dano":"3d6+2","dtipo":"ácido","texto":"Alcance 1,5m."},{"qtd":0,"tipo":"acao","nome":"Engolfar","dano":"3d6","dtipo":"ácido","modo":"salv","atrib":"Destreza","bonus":"12","area":true,"texto":"Move-se pelo espaço de criaturas Grandes ou menores; quem falhar fica engolfado."},{"tipo":"traco","nome":"Traços","texto":"Transparente (Percepção CD 15). Engolfar (DES CD 12 ou fica Contido, sofrendo 3d6 Ácido; FOR CD 12 para sair)."}],"str":14,"dex":3,"con":20,"int":1,"wis":6,"cha":1},{"nome":"Mímico","nd":"2","tamanho":"Médio","especie":"Monstruosidade","ca":12,"pv":58,"desl":"4,5 m","atk":5,"acoes":[{"tipo":"acao","nome":"Pseudópode","qtd":1,"dano":"1d8+3+1d8","dtipo":"concussão e ácido","texto":"Alvo Grande ou menor fica Agarrado (CD 13 para escapar)."},{"tipo":"acao","nome":"Mordida","qtd":0,"dano":"1d8+3+1d8","dtipo":"perfurante e ácido","texto":"Alcance 1,5m."},{"tipo":"traco","nome":"Traços","texto":"Metamorfo (Objeto). Adesivo (2024): Criatura atingida fica Agarrada automaticamente (FOR/Atletismo CD 13 para escapar)."}],"str":17,"dex":12,"con":15,"int":5,"wis":13,"cha":8},{"nome":"Espectro (Wight)","nd":"3","tamanho":"Médio","especie":"Morto-vivo","ca":14,"pv":82,"desl":"9 m","atk":4,"acoes":[{"tipo":"acao","nome":"Espada Necrótica","qtd":2,"dano":"1d8+2+1d8","dtipo":"cortante e necrótico","texto":"Ataques Múltiplos: 2 ataques."},{"tipo":"acao","nome":"Arco Necrótico","qtd":0,"dano":"1d8+2+1d8","dtipo":"perfurante e necrótico","texto":"Alcance 45/180m."},{"tipo":"acao","nome":"Drenar Vida","qtd":0,"dano":"1d8+2","dtipo":"necrótico","texto":"Salvaguarda CON CD 13; reduz o PV máximo pelo dano.","modo":"salv","atrib":"Constituição","bonus":"13"},{"tipo":"traco","nome":"Traços","texto":"Iniciativa Proficiente (+4). Resistente a Necrótico e armas não-prateadas. Sensibilidade à Luz Solar."}],"str":15,"dex":14,"con":16,"int":10,"wis":13,"cha":15},{"nome":"Cavaleiro (NPC)","nd":"3","tamanho":"Médio","especie":"Humanoide","ca":18,"pv":52,"desl":"9 m","atk":5,"acoes":[{"tipo":"acao","nome":"Espada Grande","qtd":2,"dano":"2d6+3+1d8","dtipo":"cortante e radiante","texto":"Faz 2 ataques por turno."},{"tipo":"acao","nome":"Besta Pesada","qtd":0,"dano":"2d10+1d8","dtipo":"perfurante e radiante","texto":"Alcance 30/120m.","bonus":"2"},{"tipo":"traco","nome":"Traços","texto":"Aparar (Reação: +2 CA contra 1 ataque). Ataques Múltiplos: 2 ataques."}],"str":16,"dex":11,"con":14,"int":11,"wis":11,"cha":15},{"nome":"Veterano (NPC)","nd":"3","tamanho":"Médio","especie":"Humanoide","ca":17,"pv":65,"desl":"9 m","atk":5,"acoes":[{"tipo":"acao","nome":"Espada Grande","qtd":2,"dano":"2d6+3","dtipo":"cortante","texto":"Ataques Múltiplos: 2 ataques."},{"tipo":"acao","nome":"Besta Pesada","qtd":0,"dano":"2d10+1","dtipo":"perfurante","texto":"Alcance 30/120m.","bonus":"3"},{"tipo":"traco","nome":"Traços","texto":"Iniciativa Proficiente (+3). Cota de Talas. Combatente experiente com 2 ataques por rodada."}],"str":16,"dex":13,"con":14,"int":10,"wis":11,"cha":10},{"nome":"Mantícora","nd":"3","tamanho":"Grande","especie":"Monstruosidade","ca":14,"pv":68,"desl":"9 m, Voo 15 m","atk":5,"acoes":[{"tipo":"acao","nome":"Mordida / Garras","qtd":3,"dano":"1d8+3","dtipo":"perfurante","texto":"Alcance 1,5m (1 Mordida + 2 Garras)."},{"tipo":"acao","nome":"Espinho da Cauda","qtd":0,"dano":"1d8+3","dtipo":"perfurante","texto":"Alcance 30/60m (dispara até 3 espinhos)."},{"tipo":"traco","nome":"Traços","texto":"24 Espinhos na Cauda. Ataques Múltiplos: 1 Mordida e 2 Garras (ou 3 Espinhos)."}],"str":17,"dex":16,"con":17,"int":7,"wis":12,"cha":8},{"nome":"Urso-Coruja","nd":"3","tamanho":"Grande","especie":"Monstruosidade","ca":13,"pv":59,"desl":"12 m","atk":7,"acoes":[{"tipo":"acao","nome":"Dilacerar","qtd":2,"dano":"2d8+5","dtipo":"cortante","texto":"Ataques Múltiplos: 2 ataques."},{"tipo":"traco","nome":"Traços","texto":"Ataques Múltiplos: Faz 2 ataques de Dilacerar."}],"str":20,"dex":12,"con":17,"int":3,"wis":12,"cha":7},{"nome":"Ogro","nd":"2","tamanho":"Grande","especie":"Gigante","ca":11,"pv":68,"desl":"12 m","atk":6,"acoes":[{"tipo":"acao","nome":"Clava Grande","qtd":1,"dano":"2d8+4","dtipo":"concussão","texto":"Alcance 1,5m."},{"tipo":"acao","nome":"Azagaia","qtd":0,"dano":"2d6+4","dtipo":"perfurante","texto":"Alcance 9/36m."},{"tipo":"traco","nome":"Traços","texto":"Visão no Escuro 18m."}],"str":19,"dex":8,"con":16,"int":5,"wis":7,"cha":7},{"nome":"Troll","nd":"5","tamanho":"Grande","especie":"Gigante","ca":15,"pv":94,"desl":"9 m","atk":7,"acoes":[{"tipo":"acao","nome":"Dilacerar","qtd":3,"dano":"2d6+4","dtipo":"cortante","texto":"Alcance 3m. Ataques Múltiplos: 3 ataques."},{"tipo":"traco","nome":"Traços","texto":"Regeneração: Recupera 15 PV no início do turno (só para se sofrer dano de Ácido ou Fogo)."}],"str":18,"dex":13,"con":20,"int":7,"wis":9,"cha":7},{"nome":"Elemental do Fogo","nd":"5","tamanho":"Grande","especie":"Elemental","ca":13,"pv":93,"desl":"15 m","atk":6,"acoes":[{"tipo":"acao","nome":"Toque Flamejante","qtd":2,"dano":"2d6+3","dtipo":"fogo","texto":"Alvo pega fogo (sofre 1d10 Fogo no início de cada turno até apagar)."},{"tipo":"traco","nome":"Traços","texto":"Imune a Fogo/Veneno. Forma de Fogo (passa por espaços inimigos e incendeia quem tocá-lo: 1d10 Fogo). Suscetível à Água."}],"str":10,"dex":17,"con":16,"int":6,"wis":10,"cha":7},{"nome":"Elemental da Terra","nd":"5","tamanho":"Grande","especie":"Elemental","ca":17,"pv":147,"desl":"9 m, Escavação 9 m","atk":8,"acoes":[{"tipo":"acao","nome":"Pancada Sísmica","qtd":2,"dano":"2d8+5","dtipo":"concussão","texto":"Alcance 3m (faz 2 ataques)."},{"qtd":0,"tipo":"acao","nome":"Arremesso de Rocha","dano":"1d6+5","dtipo":"concussão","texto":"Alcance 18m. Alvo Grande ou menor fica Caído."},{"tipo":"traco","nome":"Traços","texto":"Deslizar na Terra (atravessa pedra/terra sem perturbar). Monstro de Cerco (dano dobrado em estruturas). Vulnerável a Trovejante."}],"str":20,"dex":8,"con":20,"int":5,"wis":10,"cha":5},{"nome":"Aparição (Wraith)","nd":"5","tamanho":"Médio","especie":"Morto-vivo","ca":13,"pv":67,"desl":"0 m, Voo 18 m (pairar)","atk":6,"acoes":[{"tipo":"acao","nome":"Drenar Vida","qtd":1,"dano":"4d8+3","dtipo":"necrótico","texto":"CON CD 14 ou reduz PV Máximo pelo total do dano (morre se chegar a 0)."},{"tipo":"traco","nome":"Traços","texto":"Movimento Incorpóreo (atravessa paredes). Imune a Necrótico/Veneno. Sensibilidade à Luz Solar."}],"str":6,"dex":16,"con":16,"int":12,"wis":14,"cha":15},{"nome":"Vampiro Cria","nd":"5","tamanho":"Médio","especie":"Morto-vivo","ca":16,"pv":90,"desl":"9 m, Escalada 9 m","atk":6,"acoes":[{"tipo":"acao","nome":"Garra","qtd":2,"dano":"2d4+3","dtipo":"cortante","texto":"Alvo Médio ou menor fica Agarrado (CD 13 para escapar)."},{"tipo":"acao","nome":"Mordida Vampírica","qtd":1,"dano":"1d4+3+3d6","dtipo":"perfurante e necrótico","texto":"Salvaguarda CON CD 14; reduz o PV máximo pelo dano necrótico e cura o Vampiro.","modo":"salv","atrib":"Constituição","bonus":"14"},{"tipo":"traco","nome":"Traços","texto":"Regeneração (10 PV/turno se não estiver em luz solar/água corrente). Estaca no Coração paralisa."}],"str":16,"dex":16,"con":16,"int":11,"wis":10,"cha":12},{"nome":"Gigante da Colina","nd":"5","tamanho":"Enorme","especie":"Gigante","ca":13,"pv":105,"desl":"12 m","atk":8,"acoes":[{"tipo":"acao","nome":"Clava de Árvore","qtd":2,"dano":"3d8+5","dtipo":"concussão","texto":"Alcance 3m. Alvo Grande ou menor fica Caído."},{"tipo":"acao","nome":"Arremessar Lixo","qtd":0,"dano":"2d10+5","dtipo":"concussão","texto":"Alcance 18/72m. O alvo fica Envenenado."},{"tipo":"traco","nome":"Traços","texto":"Percepção +2. Arremessa pedregulhos a longa distância."}],"str":21,"dex":8,"con":19,"int":5,"wis":9,"cha":6},{"nome":"Dragão Verde Jovem","nd":"8","tamanho":"Grande","especie":"Dragão","ca":18,"pv":136,"desl":"12 m, Voo 24 m, Natação 12 m","atk":7,"acoes":[{"tipo":"acao","nome":"Dilacerar","qtd":3,"dano":"2d6+4+2d6","dtipo":"cortante e veneno","texto":"Faz 3 ataques por turno."},{"tipo":"recarga","nome":"Sopro Venenoso","qtd":1,"dano":"12d6","dtipo":"veneno","texto":"Cone 9m • Salvaguarda CON CD 14 (metade no sucesso).","modo":"salv","atrib":"Constituição","bonus":"14","area":true},{"tipo":"traco","nome":"Traços","texto":"Iniciativa Proficiente (+4). Anfíbio. Imune a Veneno e Envenenado. Percepção às Cegas 9m."}],"str":19,"dex":12,"con":17,"int":16,"wis":13,"cha":15},{"nome":"Dragão Vermelho Jovem","nd":"10","tamanho":"Grande","especie":"Dragão","ca":18,"pv":178,"desl":"12 m, Voo 24 m","atk":10,"acoes":[{"tipo":"acao","nome":"Dilacerar","qtd":3,"dano":"2d6+6+1d6","dtipo":"cortante e fogo","texto":"Faz 3 ataques de Dilacerar por turno."},{"tipo":"recarga","nome":"Sopro de Fogo","qtd":1,"dano":"16d6","dtipo":"fogo","texto":"Cone 9m • Salvaguarda DES CD 17 (metade no sucesso).","modo":"salv","atrib":"Destreza","bonus":"17","area":true},{"tipo":"traco","nome":"Traços","texto":"Iniciativa Proficiente (+4). Imune a Fogo. Ataques Múltiplos: 3 ataques de Dilacerar."}],"str":23,"dex":10,"con":21,"int":14,"wis":11,"cha":19},{"nome":"Dragão Vermelho Adulto","nd":"17","tamanho":"Enorme","especie":"Dragão","ca":19,"pv":256,"desl":"12 m, Escalada 12 m, Voo 24 m","atk":14,"acoes":[{"tipo":"acao","nome":"Dilacerar","qtd":3,"dano":"1d10+8+2d4","dtipo":"cortante e fogo","texto":"Alcance 3m. Faz 3 ataques por turno."},{"tipo":"recarga","nome":"Sopro de Fogo","qtd":1,"dano":"17d6","dtipo":"fogo","texto":"Cone 18m • Salvaguarda DES CD 21 (metade no sucesso).","modo":"salv","atrib":"Destreza","bonus":"21","area":true},{"qtd":1,"tipo":"lendaria","nome":"Bote","dano":"1d10+8+2d4","dtipo":"cortante e fogo","texto":"Move-se até metade do Deslocamento e faz um ataque de Dilacerar."},{"qtd":1,"tipo":"lendaria","nome":"Raios Ígneos","dano":"6d6","dtipo":"fogo","texto":"Conjura Raio Ardente (três raios de 2d6). Só uma vez por rodada."},{"qtd":1,"tipo":"lendaria","nome":"Presença Imponente","dano":"","texto":"Conjura Comando (2º círculo). Só uma vez por rodada."},{"tipo":"traco","nome":"Traços","texto":"Iniciativa Especialista (+12). Resistência Lendária (3/dia). Imune a Fogo. 3 Ações Lendárias."}],"str":27,"dex":10,"con":25,"int":16,"wis":13,"cha":23,"resLend":3,"usosLend":3},{"nome":"Lich (Arquimago Morto-Vivo)","nd":"21","tamanho":"Médio","especie":"Morto-vivo","ca":20,"pv":315,"desl":"9 m","atk":12,"acoes":[{"tipo":"acao","nome":"Explosão Mística","qtd":3,"dano":"4d12+5","dtipo":"força","texto":"Alcance 36m. Ataques Múltiplos: 3 ataques."},{"tipo":"acao","nome":"Toque Paralisante","qtd":0,"dano":"3d6+5","dtipo":"frio","texto":"O alvo fica Paralisado."},{"qtd":1,"tipo":"lendaria","nome":"Interromper Vida","dano":"9d6","dtipo":"necrótico","modo":"salv","atrib":"Constituição","bonus":"20","area":true,"texto":"Emanação de 6m, exceto Mortos-Vivos. Só uma vez por rodada."},{"qtd":1,"tipo":"lendaria","nome":"Teleporte Mortal","dano":"2d10","dtipo":"necrótico","area":true,"modo":"salv","atrib":"Constituição","bonus":"20","texto":"Teleporta-se até 18m; cada criatura a 3m do espaço deixado sofre o dano."},{"qtd":1,"tipo":"lendaria","nome":"Olhar Aterrorizante","dano":"","texto":"Conjura Medo. Só uma vez por rodada."},{"tipo":"traco","nome":"Traços","texto":"Resistência Lendária (4/dia). Imune a Veneno, Necrótico e armas não-mágicas. CD de Magia 20 (+12 acerto). 3 Ações Lendárias."}],"str":11,"dex":16,"con":16,"int":21,"wis":14,"cha":16,"resLend":4,"usosLend":3}];
+
+/* ---------- Cálculos ---------- */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const num=v=>Number(v)||0;
+const mod=s=>Math.floor((num(s)-10)/2);
+const sinal=n=>(n>=0?"+":"−")+Math.abs(n);
+function dados(f){
+  let med=0,max=0;
+  for(const t of String(f).replace(/\s|−/g,c=>c==="−"?"-":"").match(/[+-]?(\d+d\d+|\d+(?![\dd]))/gi)||[]){
+    const s=t[0]==="-"?-1:1,[n,d]=t.replace(/[+-]/,"").toLowerCase().split("d").map(Number);
+    if(d===undefined){med+=s*n;max+=s*n}else{med+=s*n*(d+1)/2;max+=s*n*d}
+  }
+  return{med:Math.max(0,med),max:Math.max(0,max)};
+}
+const faixa=(v,lo)=>{let i=0;for(let k=1;k<BASE.length;k++)if(v>=lo(k))i=k;return i};
+const lista=s=>String(s).split(/[,;]/).filter(x=>x.trim()).length;
+const umaPorRodada=a=>/uma vez por rodada|até o (início do seu )?próximo turno/i.test(a.texto);
+// Dano das ações lendárias numa rodada: as limitadas entram uma vez, o resto dos usos repete a melhor livre.
+function lendarias(c,k){
+  const l=c.acoes.filter(a=>a.tipo==="lendaria").map(a=>({v:dados(a.dano)[k]*Math.max(0,num(a.qtd))*(a.area?2:1),uma:umaPorRodada(a)}));
+  const livre=Math.max(0,...l.filter(x=>!x.uma).map(x=>x.v));
+  const usos=clamp(Math.floor(num(c.usosLend)),0,10),melhores=l.filter(x=>x.uma&&x.v>livre).map(x=>x.v).sort((a,b)=>b-a).slice(0,usos);
+  return melhores.reduce((s,v)=>s+v,0)+livre*(usos-melhores.length);
+}
+function calcular(c){
+  const alvo=Math.max(0,CRS.indexOf(c.nd));
+  const cr=alvo-3; // índice 4 = ND 1
+  const porNd=(a,b,d,e)=>cr<=4?a:cr<=10?b:cr<=16?d:e;
+  let mult=1;
+  if(lista(c.imunidades)>=3)mult=porNd(2,2,1.5,1.25);else if(lista(c.resistencias)>=3)mult=porNd(2,1.5,1.25,1);
+  const ehp=Math.round(num(c.pv)*mult+num(c.regen)*3+num(c.resLend)*porNd(10,20,30,30));
+  let def=faixa(ehp,k=>BASE[k][2]);
+  const salv=Object.values(c.salv).filter(Boolean).length;
+  const caEf=num(c.ca)+(salv>=5?4:salv>=3?2:0);
+  def=clamp(def+Math.trunc((caEf-BASE[def][1])/2),0,33);
+
+  const soma=(tipo,k)=>c.acoes.filter(a=>a.tipo===tipo).map(a=>dados(a.dano)[k]*Math.max(0,num(a.qtd))*(a.area?2:1));
+  const rodadas=k=>{
+    const normal=soma("acao",k).reduce((x,y)=>x+y,0),rec=c.acoes.filter(a=>a.tipo==="recarga").flatMap(a=>Array(a.rec==="2/dia"?2:a.rec==="3/dia"?3:1).fill(dados(a.dano)[k]*Math.max(0,num(a.qtd))*(a.area?2:1))).sort((x,y)=>y-x);
+    const extra=Math.max(0,...soma("bonus",k))+Math.max(0,...soma("reacao",k))+lendarias(c,k);
+    return[0,1,2].map(i=>Math.max(normal,rec[i]||0)+extra);
+  };
+  const r=rodadas("med"),dpr=Math.round((r[0]+r[1]+r[2])/3),pico=Math.round(Math.max(...rodadas("max")));
+  let of=faixa(dpr,dprMin);
+  // Desvio do bônus/CD em relação à tabela, ponderado pelo dano; ação sem valor próprio segue a ficha.
+  const geral=c.usa==="cd"?num(c.cd)-BASE[of][7]:num(c.atk)-BASE[of][4];
+  let peso=0,desvio=0;
+  for(const a of c.acoes){
+    const w=a.tipo==="traco"?0:dados(a.dano).med*Math.max(0,num(a.qtd));
+    peso+=w;desvio+=w*(a.bonus===""?geral:num(a.bonus)-BASE[of][emArea(a)?7:4]);
+  }
+  of=clamp(of+Math.trunc((peso?desvio/peso:geral)/2),0,33);
+  const final=Math.floor((def+of)/2+.25); // meio ponto arredonda para baixo
+  const nivel=clamp(Math.floor(num(eval1(c.nd))),1,20),pvPj=10+(nivel-1)*7;
+  return{alvo,def,of,final,ehp,mult,dpr,pico,nivel,pvPj,letal:pico>=pvPj};
+}
+function eval1(s){const[a,b]=String(s).split("/").map(Number);return b?a/b:a}
+function sugestao(nd,arq){
+  const i=Math.max(0,CRS.indexOf(nd)),b=BASE[i],m=ARQ[arq]||ARQ.Bruto,solo=arq==="Chefe Solo";
+  const nBase=Math.max(0,CRS.indexOf(nd))-3,resLend=solo&&nBase>=5?3:0,usosLend=solo?3:0;
+  const bonusRes=resLend*(i-3<=4?10:i-3<=10?20:30);
+  const hp=BASE[clamp(i+m[1],0,33)],j=clamp(i+m[2],0,33);
+  const meio=(hp[2]+hp[3])/2,pv=Math.max(1,Math.round(Math.max(meio-bonusRes,meio*.5)));
+  const dpr=Math.max(1,(dprMin(j)+BASE[j][6])/2);
+  const porGolpe=dpr/(solo?5:2); // Chefe Solo: 2 golpes + 3 lendárias
+  const f=formulas(Math.max(1,Math.round(porGolpe)))[0];
+  const atk=b[4]+m[3];
+  const acoes=[novaAcao("acao","Ataque Principal",{qtd:2,dano:f,texto:"Alcance 1,5 m."})];
+  if(solo)acoes.push(novaAcao("lendaria","Golpe Lendário",{dano:f,texto:"Move-se até metade do Deslocamento e faz um ataque."}));
+  return{ca:b[1]+m[0],pv,pb:b[0],atk,cd:b[7]+m[4],resLend,usosLend,usa:arq==="Controlador"?"cd":"ataque",acoes};
+}
+// Multiplica o dano médio, mantendo o tipo do primeiro dado.
+function escalar(f,x){
+  const m=dados(f).med;if(!m)return f;
+  const l=formulas(m*x),d=(String(f).match(/d(\d+)/)||[])[1];
+  return l.find(o=>new RegExp(`d${d}(?!\\d)`).test(o))||l[0];
+}
+function reescalar(c,nd){
+  const i=Math.max(0,CRS.indexOf(c.nd)),j=Math.max(0,CRS.indexOf(nd)),a=BASE[i],b=BASE[j];
+  // Mantém a distância em degraus do ND: um "bruto" continua bruto no ND novo.
+  const meioPv=k=>(BASE[k][2]+BASE[k][3])/2,meioDano=k=>(dprMin(k)+BASE[k][6])/2;
+  const r=calcular(c),kp=faixa(num(c.pv),k=>BASE[k][2])-i,kd=faixa(r.dpr,dprMin)-i,no=(k,d)=>clamp(k+d,0,33);
+  const pv=meioPv(no(j,kp))/meioPv(no(i,kp)),dano=meioDano(no(j,kd))/meioDano(no(i,kd));
+  return{...structuredClone(c),nd,pb:b[0],ca:num(c.ca)+b[1]-a[1],atk:num(c.atk)+b[4]-a[4],cd:num(c.cd)+b[7]-a[7],
+    pv:Math.max(1,Math.round(num(c.pv)*pv)),regen:Math.round(num(c.regen)*pv),dv:"",auto:false,
+    acoes:c.acoes.map(x=>({...x,dano:escalar(x.dano,dano),bonus:x.bonus===""?"":String(num(x.bonus)+b[emArea(x)?7:4]-a[emArea(x)?7:4])}))};
+}
+function dadosVida(c){
+  if(c.dv)return c.dv;
+  const d={"Miúdo":4,"Pequeno":6,"Médio":8,"Grande":10,"Enorme":12,"Imenso":20}[c.tamanho]||8,con=mod(c.con);
+  const n=Math.max(1,Math.round(num(c.pv)/Math.max(1,(d+1)/2+con)));
+  return`${n}d${d}${con?(con>0?"+":"")+n*con:""}`;
+}
+function formulas(alvo){
+  alvo=clamp(Math.round(alvo),1,400);
+  const out=[];
+  for(const d of[4,6,8,10,12]){
+    const n=clamp(Math.round(alvo*.7/((d+1)/2)),1,60),m=alvo-Math.floor(n*(d+1)/2);
+    if(m>=0)out.push(`${n}d${d}${m?"+"+m:""}`);
+  }
+  return out.length?out:[String(alvo)];
+}
+function orcamento(niveis){return[0,1,2].map(k=>niveis.reduce((s,n)=>s+ORC[clamp(num(n)||1,1,20)-1][k],0))}
+function dificuldade(xp,o){return xp<=o[0]?"Baixa":xp<=o[1]?"Moderada":"Alta"}
+function selo(it){
+  const r=Math.max(0,RAR.indexOf(it.raridade)),notas=[];let pior=0;
+  const ver=(nivelNecessario,texto)=>{const d=nivelNecessario-r;if(d>0){pior=Math.max(pior,d>1?2:1);notas.push(texto+` — esperado em ${RAR[Math.min(5,nivelNecessario)]} ou acima.`)}};
+  const b=num(it.bonus);
+  if(b){ver(b+(it.tipo==="Armadura"?1:0)+(it.tipo==="Anel"||it.tipo==="Item Maravilhoso"?1:0),`Bônus +${b} (acerta ou defende ${b*5}% mais vezes)`);if(b>3){pior=2;notas.push("Acima de +3 quebra a precisão limitada.")}}
+  const e=dados(it.dano).med;
+  if(e)ver(e<=3.5?1:e<=7?2:e<=10.5?3:e<=14?4:5,`Dano extra médio ${e} por acerto`);
+  const cd=num(it.cd);
+  if(cd)ver(cd<=12?0:cd<=13?1:cd<=15?2:cd<=17?3:cd<=19?4:5,`CD fixa ${cd}`);
+  if(!it.sintonia&&r>=2&&(b||e)){notas.push("Bônus fortes sem sintonização podem ser acumulados; considere exigir.")}
+  return{nivel:pior,nome:["Dentro do Padrão","Forte para a Raridade","Quebra de Curva"][pior],notas};
+}
+
+/* ---------- Simulação de combate ---------- */
+const d=(n,rnd)=>1+Math.floor(rnd()*n);
+function rolar(f,crit,rnd){
+  let t=0;
+  for(const x of String(f).replace(/\s/g,"").replace(/−/g,"-").match(/[+-]?(\d+d\d+|\d+(?![\dd]))/gi)||[]){
+    const s=x[0]==="-"?-1:1,[n,l]=x.replace(/[+-]/,"").toLowerCase().split("d").map(Number);
+    if(l===undefined)t+=s*n;else for(let i=0;i<Math.min(n,200)*(crit?2:1);i++)t+=s*d(l,rnd);
+  }
+  return Math.max(0,t);
+}
+// Personagem médio por nível. Não conta magias de área, cura nem condições.
+const DANO_PJ=[9,9,10,11,18,19,20,21,22,23,28,29,30,31,32,33,38,39,40,42];
+function perfilPj(n){
+  n=clamp(Math.floor(num(n))||1,1,20);const pb=2+Math.floor((n-1)/4);
+  return{pv:10+(n-1)*7,ca:n<5?15:n<11?16:n<17?17:18,atk:pb+(n<4?3:n<8?4:5),salv:Math.floor(pb/2)+1,golpes:n<5?1:2,dano:DANO_PJ[n-1]};
+}
+const esperado=a=>a?dados(a.dano).med*Math.max(0,num(a.qtd))*(a.area?2:1):0;
+const melhor=l=>l.reduce((m,a)=>esperado(a)>esperado(m)?a:m,null);
+const porDia=r=>r.endsWith("/dia")?parseInt(r,10):0;
+function simular(niveis,monstros,vezes=1000,rnd=Math.random){
+  const base=monstros.map(c=>({c,pvMax:Math.round(num(c.pv)*calcular(c).mult),de:t=>c.acoes.filter(a=>a.tipo===t&&dados(a.dano).med>0)}))
+    .map(m=>({...m,acao:m.de("acao"),rec:m.de("recarga"),bonus:melhor(m.de("bonus")),reac:melhor(m.de("reacao")),lend:m.de("lendaria").sort((a,b)=>esperado(b)-esperado(a))}));
+  let vit=0,der=0,rodadas=0,algum=0,caidos=0;
+  for(let v=0;v<vezes;v++){
+    const pjs=niveis.map(n=>{const p=perfilPj(n);return{...p,hp:p.pv,pj:true,ini:d(20,rnd)+2}});
+    const ms=base.map(m=>({...m,hp:m.pvMax,ini:d(20,rnd)+mod(m.c.dex),usos:0,reagiu:false,rs:m.rec.map(a=>({a,n:porDia(a.rec)||1}))}));
+    const ordem=[...pjs,...ms].sort((a,b)=>b.ini-a.ini),vivos=l=>l.filter(x=>x.hp>0);
+    const atacar=(m,a)=>{
+      for(let k=0;k<Math.min(20,num(a.qtd));k++){
+        const alvos=vivos(pjs),n=Math.min(a.area?2:1,alvos.length),salv=emArea(a);
+        const bonus=a.bonus===""?num(salv?m.c.cd:m.c.atk):num(a.bonus),dano=salv?rolar(a.dano,false,rnd):0;
+        for(let i=0;i<n;i++){
+          const p=alvos.splice(Math.floor(rnd()*alvos.length),1)[0];
+          if(salv)p.hp-=d(20,rnd)+p.salv>=bonus?Math.floor(dano/2):dano;
+          else{const x=d(20,rnd);if(x===20||x>1&&x+bonus>=p.ca)p.hp-=rolar(a.dano,x===20,rnd)}
+        }
+      }
+    };
+    let r=0;
+    while(r<20&&vivos(pjs).length&&vivos(ms).length){
+      r++;
+      for(const q of ordem){
+        if(q.hp<=0||!vivos(pjs).length||!vivos(ms).length)continue;
+        if(!q.pj){
+          q.hp=Math.min(q.pvMax,q.hp+num(q.c.regen));q.usos=num(q.c.usosLend);q.reagiu=false;q.gastas=new Set();
+          for(const x of q.rs)if(!x.n&&!porDia(x.a.rec)&&d(6,rnd)>=parseInt(x.a.rec,10))x.n=1;
+          const pronta=q.rs.filter(x=>x.n>0).sort((a,b)=>esperado(b.a)-esperado(a.a))[0];
+          if(pronta&&esperado(pronta.a)>q.acao.reduce((s,a)=>s+esperado(a),0)){pronta.n--;atacar(q,pronta.a)}
+          else for(const a of q.acao)atacar(q,a);
+          if(q.bonus)atacar(q,q.bonus);
+          continue;
+        }
+        for(let g=0;g<q.golpes;g++){
+          const alvo=vivos(ms).sort((a,b)=>a.hp-b.hp)[0];if(!alvo)break;
+          const x=d(20,rnd);
+          if(x===20||x>1&&x+q.atk>=num(alvo.c.ca)){
+            alvo.hp-=q.dano/q.golpes*(x===20?1.5:1);
+            if(alvo.reac&&!alvo.reagiu&&alvo.hp>0){alvo.reagiu=true;atacar(alvo,alvo.reac)}
+          }
+        }
+        for(const m of vivos(ms)){
+          const a=m.usos>0&&vivos(pjs).length&&m.lend.find(a=>!m.gastas?.has(a));
+          if(a){m.usos--;if(umaPorRodada(a))(m.gastas??=new Set()).add(a);atacar(m,a);break}
+        }
+      }
+    }
+    const c=pjs.filter(p=>p.hp<=0).length;
+    if(!vivos(ms).length&&c<pjs.length)vit++;else if(c===pjs.length)der++;
+    rodadas+=r;caidos+=c;if(c)algum++;
+  }
+  const pc=x=>Math.round(x/vezes*100);
+  return{vitoria:pc(vit),derrota:pc(der),empate:pc(vezes-vit-der),rodadas:+(rodadas/vezes).toFixed(1),algum:pc(algum),caidos:+(caidos/vezes).toFixed(1)};
+}
+
+/* ---------- Encontros ---------- */
+const deModelo=m=>limpar(m,{...novaCriatura(),id:"m",arq:"Bruto",pb:BASE[Math.max(0,CRS.indexOf(m.nd))][0],cd:BASE[Math.max(0,CRS.indexOf(m.nd))][7],resLend:0,usosLend:0,sentidos:"",idiomas:"",acoes:[],auto:false});
+function criaturaDe(ref){
+  if(!ref||ref===S.c.id)return S.c;
+  if(ref.startsWith("nd:")){const nd=ref.slice(3);return{...novaCriatura(),nome:"Lacaio ND "+nd,nd,...sugestao(nd,"Bruto")}}
+  if(ref.startsWith("m:")){const m=MODELOS.find(m=>m.nome===ref.slice(2));return m&&deModelo(m)}
+  return S.criaturas.find(c=>c.id===ref);
+}
+const grupos=()=>S.grupos.map(g=>({c:criaturaDe(g.ref),qtd:clamp(Math.floor(num(g.qtd)),0,30)})).filter(g=>g.c&&g.qtd);
+const assinatura=()=>JSON.stringify([S.niveis,grupos().map(g=>[{...g.c,id:0},g.qtd])]);
+const limparEncontro=e=>({id:limpar(e,{id:uid()}).id,nome:texto(e&&e.nome,"Encontro"),
+  niveis:(Array.isArray(e&&e.niveis)?e.niveis:[]).slice(0,12).map(n=>clamp(num(n)||1,1,20)),
+  grupos:(Array.isArray(e&&e.grupos)?e.grupos:[]).slice(0,30).map(g=>limpar(g,{ref:"",qtd:1}))});
+
+/* ---------- Estado e persistência ---------- */
+const CHAVE="forjaHomebrew2024";
+const uid=()=>"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const novaCriatura=()=>({id:uid(),nome:"",nd:"1",arq:"Bruto",tamanho:"Médio",especie:"Monstruosidade",tend:"Neutro",desl:"9 m",str:14,dex:12,con:14,int:8,wis:10,cha:8,salv:{},dv:"",vuln:"",imunCond:"",conj:"",magias:"",pericias:"",resistencias:"",imunidades:"",sentidos:"Percepção Passiva 10",idiomas:"Comum",regen:0,...sugestao("1","Bruto"),auto:true});
+const novoItem=()=>({id:uid(),nome:"",tipo:"Arma",subtipo:"espada longa",raridade:"Incomum",sintonia:false,prereq:"",maestria:"",bonus:1,dano:"",tipoDano:"ígneo",cd:0,cargas:0,recarga:"1d6+1",habs:[],texto:""});
+const texto=(v,d)=>typeof v==="string"?v.slice(0,4000):typeof v==="number"?String(v):d;
+// Copia só campos conhecidos, no tipo certo: vale para importação e armazenamento.
+function limpar(raw,molde){
+  const o={...molde};
+  if(!raw||typeof raw!=="object")return o;
+  for(const k in molde){
+    const m=molde[k],v=raw[k];
+    if(v===undefined)continue;
+    if(k==="id")o.id=/^[\w-]+$/.test(v)?String(v):m;
+    else if(k==="acoes")o.acoes=(Array.isArray(v)?v:[]).map(a=>limpar(a,{...novaAcao("acao",""),dtipo:""})).map(a=>(TIPOS_ACAO[a.tipo]||(a.tipo="traco"),a));
+    else if(k==="habs")o.habs=(Array.isArray(v)?v:[]).map(h=>limpar(h,{nome:"",ativ:"Ação",custo:0,texto:""}));
+    else if(k==="salv")o.salv=Object.fromEntries(ABI.map(([a])=>[a,!!(v&&v[a])]));
+    else if(typeof m==="boolean")o[k]=!!v;
+    else if(typeof m==="number")o[k]=clamp(num(v),-999,9999);
+    else o[k]=texto(v,m);
+  }
+  return o;
+}
+let S={tab:"criatura",c:null,i:null,criaturas:[],itens:[],niveis:[3,3,3,3],grupos:[{ref:"",qtd:1}],encontros:[],encId:"",encNome:"",res:null,tour:null,tutorialVisto:false};
+let semDisco=false;
+function carregar(){
+  let d={};
+  try{d=JSON.parse(localStorage.getItem(CHAVE))||{}}catch(e){semDisco=true}
+  S.criaturas=(Array.isArray(d.criaturas)?d.criaturas:[]).map(x=>limpar(x,novaCriatura()));
+  S.itens=(Array.isArray(d.itens)?d.itens:[]).map(x=>limpar(x,novoItem()));
+  S.c=limpar(d.c,novaCriatura());S.i=limpar(d.i,novoItem());
+  if(Array.isArray(d.niveis))S.niveis=d.niveis.map(n=>clamp(num(n)||1,1,20)).slice(0,12);
+  S.encontros=(Array.isArray(d.encontros)?d.encontros:[]).map(limparEncontro);
+  if(Array.isArray(d.grupos))S.grupos=limparEncontro(d).grupos;
+  S.tutorialVisto=!!d.tutorialVisto;
+  S.encId=texto(d.encId,"");S.encNome=texto(d.encNome,"");
+}
+function salvar(){
+  for(const[atual,l]of[[S.c,S.criaturas],[S.i,S.itens]]){
+    const k=l.findIndex(x=>x.id===atual.id);
+    if(k>=0)l[k]=structuredClone(atual);else if(atual.nome.trim())l.push(structuredClone(atual));
+  }
+  try{localStorage.setItem(CHAVE,JSON.stringify({c:S.c,i:S.i,criaturas:S.criaturas,itens:S.itens,niveis:S.niveis,grupos:S.grupos,encontros:S.encontros,encId:S.encId,encNome:S.encNome,tutorialVisto:S.tutorialVisto}));semDisco=false}
+  catch(e){if(!semDisco)toast("O navegador não deixou salvar. Os dados ficam só até fechar a página: exporte o JSON.");semDisco=true}
+}
+
+/* ---------- Interface ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const opts=(l,v)=>l.map(o=>`<option${String(o)===String(v)?" selected":""}>${esc(o)}</option>`).join("");
+const obj=p=>{const k=p.split("."),last=k.pop();return[k.reduce((o,x)=>o[x],S),last]};
+const val=p=>{const[o,k]=obj(p);return o[k]};
+const campo=(rot,p,tipo="text",extra="")=>`<label>${rot}<input type="${tipo}" data-action="bind" data-id="${p}" value="${esc(val(p))}" ${extra}></label>`;
+const sel=(rot,p,l)=>`<label>${rot}<select data-action="bind" data-id="${p}">${opts(l,val(p))}</select></label>`;
+const ck=(rot,p)=>`<label class="ck"><input type="checkbox" data-action="bind" data-id="${p}"${val(p)?" checked":""}>${rot}</label>`;
+const area=(rot,p)=>`<label>${rot}<textarea rows="2" data-action="bind" data-id="${p}">${esc(val(p))}</textarea></label>`;
+const btn=(rot,a,id="",cls="")=>`<button type="button" class="${cls}" data-action="${a}" data-id="${esc(id)}">${rot}</button>`;
+const box=(t,h)=>`<section class="box"><h2>${t}</h2>${h}</section>`;
+let tm;
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(tm);tm=setTimeout(()=>t.hidden=true,3500)}
+let aoConfirmar=null;
+function confirmar(m,fn){$("#mtxt").textContent=m;aoConfirmar=fn;$("#modal").hidden=false;$('[data-action="nao"]').focus()}
+
+const VIEWS={
+criatura(){
+  const c=S.c;
+  return box("Começar de um modelo",`<div class="row"><label style="flex:1">Modelo pronto<select id="modelo">${MODELOS.map(m=>`<option value="${esc(m.nome)}">${esc(m.nome)} · ND ${m.nd}</option>`).join("")}</select></label>${btn("Usar modelo","modelo")}</div>`)
+  +box("Linha de base",`<div class="g">${campo("Nome","c.nome")}${sel("ND alvo","c.nd",CRS)}${sel("Arquétipo tático","c.arq",Object.keys(ARQ))}</div>
+  <div class="row">${btn("Aplicar sugestão do ND","aplicar")}${btn("Nova criatura","nova-c")}</div>
+  <div class="row"><label style="flex:1">Cópia ajustada para o ND<select id="nd-copia">${opts(CRS,c.nd)}</select></label>${btn("Duplicar","duplicar")}</div>
+  <p class="mut">Mudar ND ou arquétipo preenche os números. Os ataques sugeridos só são trocados enquanto você não os editar.</p>`)
+  +box("Estatísticas",`<div class="g">${campo("CA","c.ca","number")}${campo("PV","c.pv","number")}${campo("Bônus de Proficiência","c.pb","number")}${campo("Bônus de Ataque","c.atk","number")}${campo("CD de Salvaguarda","c.cd","number")}<label>Ofensiva principal<select data-action="bind" data-id="c.usa"><option value="ataque"${c.usa==="ataque"?" selected":""}>Rolagens de ataque</option><option value="cd"${c.usa==="cd"?" selected":""}>Salvaguardas (CD)</option></select></label>${campo("Regeneração por turno","c.regen","number")}${campo("Resistência Lendária (usos/dia)","c.resLend","number")}${campo("Usos de Ação Lendária por rodada","c.usosLend","number")}</div>
+  <div class="g6 row" style="display:grid">${ABI.map(([k,n])=>`<div>${campo(n,"c."+k,"number")}${ck("salv.","c.salv."+k)}</div>`).join("")}</div>`)
+  +box("Ficha",`<div class="g">${sel("Tamanho","c.tamanho",["Miúdo","Pequeno","Médio","Grande","Enorme","Imenso"])}${sel("Tipo","c.especie",["Aberração","Besta","Celestial","Constructo","Corruptor","Dragão","Elemental","Feérico","Gigante","Gosma","Humanoide","Monstruosidade","Morto-vivo","Planta"])}${campo("Alinhamento","c.tend")}${campo("Deslocamento","c.desl")}${campo("Perícias","c.pericias")}${campo("Sentidos","c.sentidos")}${campo("Idiomas","c.idiomas")}${campo("Resistências (separe por vírgula)","c.resistencias")}${campo("Imunidades a dano (separe por vírgula)","c.imunidades")}${campo("Vulnerabilidades","c.vuln")}${campo("Imunidade a condições","c.imunCond")}${campo("Dados de vida (vazio = automático)","c.dv")}</div><p class="mut">3 ou mais resistências ou imunidades aumentam os PV efetivos.</p>`)
+  +box("Magias",`<label>Atributo de conjuração<select data-action="bind" data-id="c.conj"><option value="">Não conjura</option>${opts(["Inteligência","Sabedoria","Carisma"],c.conj)}</select></label>${area("Magias, uma linha por frequência (ex.: À vontade: Luz, Mãos Mágicas)","c.magias")}<p class="mut">Usa a CD e o bônus de ataque da ficha. Para uma magia de dano contar no ND, adicione-a também como ação.</p>`)
+  +box("Blocos de combate",`<div class="row">${btn("+ Ataque","bloco","ataque")}${btn("+ Ataque Múltiplo","bloco","multi")}${btn("+ Recarga / por dia","bloco","recarga")}${btn("+ Ação Bônus","bloco","bonus")}${btn("+ Reação","bloco","reacao")}${btn("+ Ações Lendárias","bloco","lendaria")}${btn("+ Resistência Lendária","bloco","reslend")}${btn("+ Traço","bloco","traco")}</div>
+  <div class="row"><label style="flex:1">Maestria de Arma<select id="maes">${opts(Object.keys(MAESTRIA))}</select></label>${btn("Inserir","maestria")}</div>
+  <div class="row"><label style="flex:1">Condição ou Exaustão<select id="cond">${opts(Object.keys(COND))}</select></label>${btn("Inserir","condicao")}</div>
+  ${c.acoes.map((a,n)=>`<div class="item"><div class="g">${campo("Nome",`c.acoes.${n}.nome`)}<label>Tipo<select data-action="bind" data-id="c.acoes.${n}.tipo">${Object.entries(TIPOS_ACAO).map(([k,v])=>`<option value="${k}"${a.tipo===k?" selected":""}>${v}</option>`).join("")}</select></label>${a.tipo==="traco"?"":campo("Dano (ex.: 2d6+3)",`c.acoes.${n}.dano`)+campo("Tipo de dano",`c.acoes.${n}.dtipo`)+campo("Vezes por uso",`c.acoes.${n}.qtd`,"number",'min="0"')}</div>${a.tipo==="traco"?"":`<div class="g"><label>Resolve com<select data-action="bind" data-id="c.acoes.${n}.modo">${[["auto","Automático"],["ataque","Jogada de ataque"],["salv","Salvaguarda"]].map(([k,v])=>`<option value="${k}"${a.modo===k?" selected":""}>${v}</option>`).join("")}</select></label>${emArea(a)?sel("Salvaguarda de",`c.acoes.${n}.atrib`,ATRIB):""}${campo(emArea(a)?"CD própria (vazio = da ficha)":"Ataque próprio (vazio = da ficha)",`c.acoes.${n}.bonus`,"text",'inputmode="numeric"')}${a.tipo==="recarga"?sel("Recarga / usos",`c.acoes.${n}.rec`,RECARGAS):""}</div>`+ck("Em área (conta 2 alvos)",`c.acoes.${n}.area`)}${area("Texto",`c.acoes.${n}.texto`)}<div class="row">${btn("Remover","rm-acao",n)}</div></div>`).join("")}`)
+  +box("Conversor reverso de dano",`<label>Dano médio desejado<input type="number" min="1" max="400" data-action="conv" placeholder="ex.: 32"></label><div class="row" id="conv"></div><p class="mut">Clique numa fórmula para criar um ataque com ela.</p>`);
+},
+item(){
+  const it=S.i;
+  return box("Item",`<div class="g">${campo("Nome","i.nome")}${sel("Tipo","i.tipo",ITENS)}${campo("Subtipo","i.subtipo")}${sel("Raridade","i.raridade",RAR)}<label>Maestria de Arma<select data-action="bind" data-id="i.maestria"><option value="">Nenhuma</option>${opts(Object.keys(MAESTRIA),it.maestria)}</select></label>${campo("Pré-requisito de sintonização","i.prereq","text",'placeholder="um mago, um conjurador"')}</div>${ck("Requer sintonização","i.sintonia")}<div class="row">${btn("Novo item","novo-i")}</div>`)
+  +box("Números",`<div class="g">${campo("Bônus (+0 a +3)","i.bonus","number",'min="0" max="5"')}${campo("Dano extra (ex.: 2d6)","i.dano")}${campo("Tipo do dano extra","i.tipoDano")}${campo("CD fixa (0 = sem)","i.cd","number")}${campo("Cargas máximas","i.cargas","number",'min="0"')}${campo("Recarga ao amanhecer","i.recarga")}</div>${area("Propriedades e história","i.texto")}`)
+  +box("Habilidades",`${it.habs.map((h,n)=>`<div class="item"><div class="g">${campo("Nome",`i.habs.${n}.nome`)}${sel("Ativação",`i.habs.${n}.ativ`,ATIV)}${campo("Custo em cargas",`i.habs.${n}.custo`,"number",'min="0"')}</div>${area("Efeito",`i.habs.${n}.texto`)}<div class="row">${btn("Remover","rm-hab",n)}</div></div>`).join("")}<div class="row">${btn("+ Habilidade","hab")}</div>`);
+},
+sim(){
+  const op=(v,t,sel)=>`<option value="${esc(v)}"${v===sel?" selected":""}>${esc(t)}</option>`;
+  const lista=sel=>op("",`Na bancada: ${S.c.nome||"sem nome"}`,sel===S.c.id?"":sel)
+    +(sel&&!criaturaDe(sel)?op(sel,"(criatura excluída)",sel):"")
+    +`<optgroup label="Minhas criaturas">${S.criaturas.filter(c=>c.id!==S.c.id).map(c=>op(c.id,c.nome||"sem nome",sel)).join("")}</optgroup>`
+    +`<optgroup label="Lacaios genéricos">${CRS.map(n=>op("nd:"+n,"ND "+n,sel)).join("")}</optgroup>`
+    +`<optgroup label="Modelos">${MODELOS.map(m=>op("m:"+m.nome,m.nome,sel)).join("")}</optgroup>`;
+  return box("Grupo",`<div class="g">${S.niveis.map((n,k)=>`<div>${campo(`Jogador ${k+1} (nível)`,"niveis."+k,"number",'min="1" max="20"')}${btn("Remover","rm-pj",k)}</div>`).join("")}</div><div class="row">${btn("+ Jogador","pj")}</div>`)
+  +box("Inimigos",`${S.grupos.map((g,k)=>`<div class="item"><div class="g"><label>Criatura<select data-action="bind" data-id="grupos.${k}.ref">${lista(g.ref)}</select></label>${campo("Quantidade",`grupos.${k}.qtd`,"number",'min="0" max="30"')}</div><div class="row">${btn("Remover","rm-grupo",k)}</div></div>`).join("")}<div class="row">${btn("+ Tipo de inimigo","grupo")}</div>`)
+  +box("Salvar encontro",`${campo("Nome do encontro","encNome")}<div class="row">${btn("Salvar","salvar-enc","","pri")}${btn("Novo encontro","novo-enc")}</div><p class="mut">Salvar de novo com o mesmo encontro aberto atualiza o que está salvo.</p>`);
+},
+grimorio(){
+  const linha=(t,x,det)=>`<div class="item"><b>${esc(x.nome||"sem nome")}</b> <span class="mut">${esc(det)}</span><div class="row">${btn("Abrir","abrir",t+":"+x.id)}${btn("Exportar JSON","exp",t+":"+x.id)}${t==="c"?btn("JSON para o Escudo do Mestre","escudo",x.id):""}${btn("Excluir","del",t+":"+x.id)}</div></div>`;
+  return box("Compêndio",`<div class="row">${btn("Exportar tudo","exp-tudo","","pri")}${btn("Importar JSON","importar")}</div><p class="mut">Tudo o que tem nome é salvo sozinho neste navegador.${semDisco?" <b>Atenção: o navegador está bloqueando o salvamento. Exporte antes de fechar.</b>":""}</p>`)
+  +box("Criaturas",S.criaturas.map(c=>linha("c",c,`ND ${CRS[calcular(c).final]} calculado · ${c.arq}`)).join("")||'<p class="mut">Nenhuma ainda. Dê um nome à criatura na Forja.</p>')
+  +box("Encontros",S.encontros.map(e=>`<div class="item"><b>${esc(e.nome)}</b> <span class="mut">${e.niveis.length} jogadores · ${e.grupos.reduce((s,g)=>s+num(g.qtd),0)} inimigos</span><div class="row">${btn("Abrir","abrir-enc",e.id)}${btn("Exportar JSON","exp-enc",e.id)}${btn("Excluir","del-enc",e.id)}</div></div>`).join("")||'<p class="mut">Nenhum ainda. Monte um no Simulador e salve.</p>')
+  +box("Itens mágicos",S.itens.map(i=>linha("i",i,`${i.tipo} · ${i.raridade}`)).join("")||'<p class="mut">Nenhum ainda. Dê um nome ao item na Forja.</p>');
+}};
+
+/* ---------- Pré-visualização ---------- */
+const xpFmt=n=>n.toLocaleString("pt-BR");
+const textoDano=a=>{const m=Math.floor(dados(a.dano).med);return a.dano?`${m} (${a.dano}) de dano ${a.dtipo}`:""};
+function statblock(c){
+  const i=Math.max(0,CRS.indexOf(c.nd)),ini=mod(c.dex);
+  const sec=(t,tipo,intro="")=>{
+    const l=c.acoes.filter(a=>a.tipo===tipo);
+    if(!l.length&&!intro)return"";
+    return(t?`<h4>${t}</h4>`:"")+intro+l.map(a=>{
+      let corpo=a.texto;
+      const bonus=a.bonus===""?num(emArea(a)?c.cd:c.atk):num(a.bonus);
+      if(a.dano)corpo=(tipo==="traco"?"":emArea(a)?`Salvaguarda de ${a.atrib} CD ${bonus}${a.area?", criaturas na área":""}. Falha: ${textoDano(a)}. Sucesso: metade. `:`Ataque: ${sinal(bonus)}. Acerto: ${textoDano(a)}. `)+corpo;
+      return`<p><b><i>${esc(a.nome)}${tipo==="recarga"?a.rec.includes("dia")?` (${a.rec})`:` (Recarga ${a.rec})`:""}.</i></b> ${esc(corpo)}</p>`}).join("");
+  };
+  const ataques=c.acoes.filter(a=>a.tipo==="acao"&&num(a.qtd)>0),total=ataques.reduce((s,a)=>s+num(a.qtd),0);
+  const multi=total>1?`<p><b><i>Ataque Múltiplo.</i></b> ${esc(c.nome||"A criatura")} usa ${ataques.map(a=>`${esc(a.nome)} ${num(a.qtd)}×`).join(" e ")}.</p>`:"";
+  const linha=(r,v)=>v?`<p><b>${r}</b> ${esc(v)}</p>`:"";
+  const esc_=num(c[{"Inteligência":"int","Sabedoria":"wis","Carisma":"cha"}[c.conj]]);
+  const magia=c.conj?`<p><b><i>Conjuração.</i></b> ${esc(c.nome||"A criatura")} conjura as magias abaixo usando ${c.conj} (${sinal(mod(esc_))}) como atributo (CD ${num(c.cd)}, ${sinal(num(c.atk))} para atingir):</p><p>${esc(c.magias)}</p>`:"";
+  const temAcoes=magia||ataques.length||c.acoes.some(a=>a.tipo==="recarga");
+  return`<article class="card"><h3>${esc(c.nome||"Criatura sem nome")}</h3><i>${esc(c.especie)} ${esc(c.tamanho)}, ${esc(c.tend)}</i><hr>
+  <p><b>CA</b> ${esc(c.ca)} &nbsp; <b>Iniciativa</b> ${sinal(ini)} (${10+ini})</p>${linha("PV",`${c.pv} (${dadosVida(c)})`)}${linha("Deslocamento",c.desl)}<hr>
+  <div class="abil">${ABI.map(([k,n])=>`<div><b>${n}</b><br>${esc(c[k])} (${sinal(mod(c[k]))})<br><small>salv. ${sinal(mod(c[k])+(c.salv[k]?num(c.pb):0))}</small></div>`).join("")}</div><hr>
+  ${linha("Perícias",c.pericias)}${linha("Resistências",c.resistencias)}${linha("Vulnerabilidades",c.vuln)}${linha("Imunidades",c.imunidades)}${linha("Imunidade a condições",c.imunCond)}${linha("Sentidos",c.sentidos)}${linha("Idiomas",c.idiomas)}
+  <p><b>ND</b> ${c.nd} (XP ${xpFmt(XP[i])}; PB ${sinal(num(c.pb))})</p>
+  ${sec("Traços","traco",[num(c.resLend)?`<p><b><i>Resistência Lendária (${num(c.resLend)}/dia).</i></b> Se falhar numa salvaguarda, pode escolher ter sucesso.</p>`:"",num(c.regen)?`<p><b><i>Regeneração.</i></b> Recupera ${num(c.regen)} PV no início de cada turno se tiver ao menos 1 PV.</p>`:""].join(""))}
+  ${temAcoes?`<h4>Ações</h4>${multi}${sec("","acao")}${sec("","recarga")}${magia}`:""}
+  ${sec("Ações Bônus","bonus")}${sec("Reações","reacao")}
+  ${c.acoes.some(a=>a.tipo==="lendaria")?sec("Ações Lendárias","lendaria",`<p><i>Usos: ${num(c.usosLend)} por rodada. Imediatamente após o turno de outra criatura, pode gastar um uso.</i></p>`):""}
+  </article>`;
+}
+function carta(it){
+  const linhas=[];
+  const b=num(it.bonus);
+  if(b)linhas.push(it.tipo==="Arma"?`Você tem +${b} nas jogadas de ataque e de dano feitas com esta arma mágica.`:it.tipo==="Armadura"||it.tipo==="Escudo"?`Você tem +${b} na CA enquanto usa este item.`:it.tipo==="Cajado/Varinha"?`Você tem +${b} nas jogadas de ataque de magia enquanto segura este item.`:it.tipo==="Poção/Pergaminho"?`Concede +${b}, conforme descrito abaixo.`:`Você tem +${b} na CA e nas salvaguardas enquanto usa este item.`);
+  if(it.dano)linhas.push(`Ao acertar, o alvo sofre ${it.dano} de dano ${it.tipoDano} extra.`);
+  if(num(it.cd))linhas.push(`A CD de salvaguarda deste item é ${num(it.cd)}.`);
+  if(num(it.cargas))linhas.push(`Este item tem ${num(it.cargas)} cargas e recupera ${it.recarga} cargas gastas diariamente ao amanhecer.`);
+  return`<article class="card"><h3>${esc(it.nome||"Item sem nome")}</h3><i>${esc(it.tipo)}${it.subtipo?` (${esc(it.subtipo)})`:""}, ${esc(it.raridade.toLowerCase())}${it.sintonia?` (requer sintonização${it.prereq?" por "+esc(it.prereq):""})`:""}</i><hr>
+  ${linhas.map(l=>`<p>${esc(l)}</p>`).join("")}${it.maestria?`<p><b><i>Maestria: ${esc(it.maestria)}.</i></b> ${esc(MAESTRIA[it.maestria]||"")}</p>`:""}
+  ${it.habs.map(h=>`<p><b><i>${esc(h.nome||"Habilidade")}.</i></b> ${h.ativ==="Passivo"?"":`Como ${esc(h.ativ)}${num(h.custo)?`, gastando ${num(h.custo)} carga(s)`:""}: `}${esc(h.texto)}</p>`).join("")}
+  ${it.texto?`<hr><p>${esc(it.texto)}</p>`:""}</article>`;
+}
+function medidor(r,v){return`<div class="mut">${r}: <b>ND ${CRS[v]}</b></div><div class="meter"><i style="width:${(v+1)/34*100}%"></i></div>`}
+const seloH=(cls,t)=>`<span class="selo ${["ok","med","ruim"][cls]}">${t}</span>`;
+function preview(){
+  const tel=$("#telemetria"),card=$("#card");
+  if(S.tab==="item"){
+    const s=selo(S.i),erro=S.i.habs.some(h=>num(h.custo)>num(S.i.cargas));
+    tel.innerHTML=`<h2>Precisão limitada</h2>${seloH(s.nivel,s.nome)}${(s.notas.length?s.notas:["Os números combinam com a raridade escolhida."]).map(n=>`<p>${esc(n)}</p>`).join("")}${erro?"<p>⚠ Há habilidade que custa mais cargas do que o item tem.</p>":""}<p class="mut">Referência orientativa, não é regra oficial fechada.</p>`;
+    card.innerHTML=carta(S.i);return;
+  }
+  if(S.tab==="sim"){
+    const gs=grupos(),pj=S.niveis.length,o=orcamento(S.niveis);
+    card.innerHTML=statblock(gs[0]?gs[0].c:S.c);
+    if(!pj||!gs.length){tel.innerHTML="<h2>Dificuldade</h2><p>Adicione ao menos um jogador e um inimigo.</p>";return}
+    const i=c=>Math.max(0,CRS.indexOf(c.nd)),xp=gs.reduce((s,g)=>s+XP[i(g.c)]*g.qtd,0),total=gs.reduce((s,g)=>s+g.qtd,0);
+    const dif=dificuldade(xp,o),medio=S.niveis.reduce((a,b)=>a+num(b),0)/pj,al=[];
+    let xpReal=xp,diverge=[];
+    for(const g of gs){
+      if(MODELOS.some(m=>m.nome===g.c.nome&&m.nd===g.c.nd))continue; // modelo do SRD: vale o ND do livro
+      const real=calcular(g.c).final;
+      if(Math.abs(real-i(g.c))>=2){xpReal+=(XP[real]-XP[i(g.c)])*g.qtd;diverge.push(`${esc(g.c.nome||"A criatura")} está marcada como ND ${g.c.nd}, mas o ND calculado é ${CRS[real]}.`)}
+    }
+    if(diverge.length)al.push(diverge.join(" ")+` Pelos números calculados o encontro teria ${xpFmt(xpReal)} XP (dificuldade ${dificuldade(xpReal,o)}).`);
+    if(xp>o[2])al.push(`Passa do orçamento de Alta em ${xpFmt(xp-o[2])} XP: risco sério de mortes.`);
+    if(total>pj*2)al.push("Há mais de dois inimigos por jogador: a economia de ações pesa muito. Use criaturas que caem rápido.");
+    if(gs.some(g=>eval1(g.c.nd)>medio))al.push("Há criatura com ND acima do nível médio do grupo: um golpe pode derrubar um personagem.");
+    if(S.grupos.some(g=>!criaturaDe(g.ref)))al.push("Há um inimigo excluído do Grimório: ele ficou fora da conta.");
+    const x=S.res&&S.res.de===assinatura()?S.res:null;
+    tel.innerHTML=`<h2>Dificuldade do encontro</h2>${seloH(dif==="Baixa"?0:dif==="Moderada"?1:2,dif)} <b>${xpFmt(xp)} XP</b> <span class="mut">(pelo ND marcado)</span>
+    <div class="meter"><i style="width:${clamp(xp/o[2]*100,0,100)}%"></i></div><p class="mut">Orçamento do grupo: Baixa ${xpFmt(o[0])} · Moderada ${xpFmt(o[1])} · Alta ${xpFmt(o[2])}</p>${al.map(a=>`<p>⚠ ${a}</p>`).join("")}
+    <h2>Simulação de combate</h2><div class="row">${btn("Simular 1.000 lutas","simular","","pri")}</div>${x?`<p><b>Grupo vence:</b> ${x.vitoria}% · <b>Grupo cai todo:</b> ${x.derrota}%${x.empate?` · <b>Sem fim em 20 rodadas:</b> ${x.empate}%`:""}</p><p><b>Duração média:</b> ${x.rodadas} rodadas</p><p><b>Chance de alguém cair:</b> ${x.algum}% · <b>Caídos em média:</b> ${x.caidos}</p>`:""}
+    <p class="mut">Usa personagens médios do nível (PV, CA, ataque e dano típicos), sem cura, magias de área dos jogadores ou condições. Serve para comparar encontros, não para prever a mesa.</p>`;
+    return;
+  }
+  const c=S.c,r=calcular(c),dif=r.of-r.def;
+  const diag=dif>=2?seloH(2,"Canhão de Vidro"):dif<=-2?seloH(1,"Esponja de Dano"):seloH(0,"Equilibrado");
+  tel.innerHTML=`<h2>Balança de ND</h2>${medidor("ND alvo",r.alvo)}${medidor("ND calculado",r.final)}${medidor("Defensivo",r.def)}${medidor("Ofensivo",r.of)}
+  <p>${diag}${r.letal?seloH(2,"Pico Letal"):""}</p>${r.letal?`<p>Uma rodada máxima (${r.pico}) derruba um personagem de nível ${r.nivel} (cerca de ${r.pvPj} PV).</p>`:""}
+  <p class="mut">PV efetivos ${r.ehp}${r.mult>1?` (×${r.mult})`:""} · Dano médio por rodada ${r.dpr} · Pico ${r.pico}. Estimativa calibrada com o SRD 5.2; acima do ND 10 erra mais. O Guia do Mestre 2024 não traz fórmula.</p>`;
+  card.innerHTML=statblock(c);
+}
+function render(){
+  $("#tabs").innerHTML=[["criatura","1. Forja de Criaturas"],["item","2. Itens Mágicos"],["sim","3. Simulador de Choque"],["grimorio","4. Grimório Salvo"]].map(([k,n])=>btn(n,"tab",k,S.tab===k?"on":"")).join("");
+  $("#left").innerHTML=VIEWS[S.tab]();
+  preview();
+  mostrarTutorial();
+}
+
+/* ---------- Tutorial ---------- */
+// O balão entra no fluxo da página, logo acima da parte explicada: não cobre nenhum campo.
+const PASSOS=[
+  {tab:"criatura",alvo:"Começar de um modelo",t:"Boas-vindas à Forja",x:"Aqui você cria monstros e itens mágicos e testa se a luta fica justa. Nada é enviado para a internet.\n\nQuatro siglas aparecem o tempo todo:\n• ND (Nível de Desafio): o quanto a criatura é perigosa. Quanto maior, mais forte.\n• CA (Classe de Armadura): o número que um ataque precisa alcançar para acertar.\n• PV (Pontos de Vida): quanto dano a criatura aguenta.\n• CD (Classe de Dificuldade): o número que o alvo precisa alcançar na salvaguarda, o teste para escapar de um efeito."},
+  {tab:"criatura",alvo:"Começar de um modelo",t:"O jeito mais fácil de começar",x:"Escolha um modelo pronto, como Lobo ou Esqueleto, e toque em \"Usar modelo\". Depois mude o que quiser."},
+  {tab:"criatura",alvo:"Linha de base",t:"Ou comece pelo ND",x:"Dê um nome, escolha o ND alvo e um arquétipo (Bruto aguenta mais, Artilheiro ataca de longe, Chefe Solo luta sozinho). Os números são preenchidos para você.\n\nComo ponto de partida, para um grupo de 4 jogadores, um ND perto do nível deles já é um bom desafio sozinho."},
+  {tab:"criatura",alvo:"Estatísticas",t:"Ajuste os números",x:"Bônus de Ataque é o que a criatura soma no d20 para acertar. FOR, DES, CON, INT, SAB e CAR são os seis atributos. Marque \"salv.\" nos que ela resiste melhor."},
+  {tab:"criatura",alvo:"Blocos de combate",t:"Dê ações à criatura",x:"Toque nos botões para acrescentar ataques, sopros e reações. O dano usa a escrita dos dados: 2d6+3 é rolar dois dados de 6 lados e somar 3.\n\nSe você só sabe o dano médio que quer, use o conversor logo abaixo."},
+  {tab:"criatura",alvo:"#telemetria",t:"Confira a balança",x:"O \"ND calculado\" mostra o quanto a criatura está forte de verdade. Se ficar longe do alvo, mude PV e CA (defesa) ou o dano (ataque).\n\n\"Pico Letal\" avisa que uma rodada de azar pode derrubar um personagem. O cálculo é uma estimativa e erra mais acima do ND 10."},
+  {tab:"item",alvo:"Item",t:"Itens mágicos",x:"Escolha tipo e raridade e preencha os bônus. O selo ao lado avisa se o item está forte demais para a raridade. A carta pronta aparece junto."},
+  {tab:"sim",alvo:"Grupo",t:"Teste o encontro",x:"Informe o nível de cada jogador e escolha os inimigos. A dificuldade (Baixa, Moderada ou Alta) vem da soma de XP, os pontos de experiência dos inimigos.\n\n\"Simular 1.000 lutas\" mostra a chance de vitória do grupo."},
+  {tab:"grimorio",alvo:"Compêndio",t:"Guarde o que criou",x:"Tudo o que tem nome é salvo sozinho neste navegador. Para não perder nada, use \"Exportar tudo\" de vez em quando. \"Imprimir / PDF\", no alto, imprime só o cartão.\n\nPara rever este passo a passo, toque em \"Tutorial\"."}
+];
+function mostrarTutorial(){
+  $("#tour")?.remove();$(".alvo")?.classList.remove("alvo");
+  const passo=PASSOS[S.tour];if(!passo)return;
+  const alvo=passo.alvo[0]==="#"?$(passo.alvo):[...document.querySelectorAll("#left section")].find(x=>x.querySelector("h2").textContent===passo.alvo);
+  const el=document.createElement("div");el.id="tour";el.className="noprint";el.setAttribute("role","region");el.setAttribute("aria-label","Tutorial");
+  el.innerHTML=`<h2>${passo.t}</h2><span class="mut">Passo ${S.tour+1} de ${PASSOS.length}</span><p>${esc(passo.x)}</p><div class="row">${S.tour?btn("Voltar","tour-volta"):""}${btn(S.tour<PASSOS.length-1?"Próximo":"Concluir",S.tour<PASSOS.length-1?"tour-prox":"tour-sai","","pri")}${S.tour<PASSOS.length-1?btn("Pular tutorial","tour-sai"):""}</div>`;
+  // Se a pessoa trocou de aba no meio do tutorial, o balão fica no topo.
+  if(alvo){alvo.before(el);alvo.classList.add("alvo")}else $("#left").prepend(el);
+}
+function irPara(n){
+  S.tour=n;
+  if(n===null){S.tutorialVisto=true;return}
+  S.tab=PASSOS[n].tab;
+}
+const focarTutorial=()=>{const t=$("#tour");if(t){t.scrollIntoView({block:"start"});t.querySelector(".pri").focus({preventScroll:true})}};
+
+/* ---------- Arquivos ---------- */
+const nomeArq=s=>(s||"forja").normalize("NFD").replace(/[^\w]+/g,"_").slice(0,40);
+function baixar(nome,dado){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(dado,null,2)],{type:"application/json"}));
+  a.download=nomeArq(nome)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const individual=(t,x)=>({forja:1,tipo:t==="c"?"criatura":"item",dados:x});
+function paraEscudo(c){
+  return{name:c.nome||"Criatura",meta:`${c.especie} ${c.tamanho} • ND ${c.nd}`,ac:num(c.ca),hpMax:num(c.pv),hpCurrent:num(c.pv),speed:c.desl,initBonus:mod(c.dex),
+  scores:Object.fromEntries(ABI.map(([k])=>[k,num(c[k])])),notes:[c.resistencias&&"Resistências: "+c.resistencias,c.imunidades&&"Imunidades: "+c.imunidades,c.vuln&&"Vulnerabilidades: "+c.vuln,c.imunCond&&"Imunidade a condições: "+c.imunCond,"Dados de vida: "+dadosVida(c),c.conj&&`Conjuração (${c.conj}, CD ${c.cd}):\n${c.magias}`,num(c.resLend)&&`Resistência Lendária ${num(c.resLend)}/dia`,num(c.regen)&&`Regeneração ${num(c.regen)}`,...c.acoes.filter(a=>!a.dano).map(a=>a.nome+": "+a.texto)].filter(Boolean).join("\n"),
+  actions:c.acoes.filter(a=>a.dano).map(a=>({name:a.nome+(num(a.qtd)>1?` (${num(a.qtd)}×)`:""),hit:a.bonus===""||emArea(a)?num(c.atk):num(a.bonus),damageFormula:`${a.dano} ${a.dtipo}`.trim(),desc:`${TIPOS_ACAO[a.tipo]}${a.tipo==="recarga"?" "+a.rec:""}. ${emArea(a)?`${a.area?"Área, s":"S"}alvaguarda de ${a.atrib} CD ${a.bonus===""?c.cd:a.bonus}. `:""}${a.texto}`})),forja:1,tipo:"criatura",dados:c};
+}
+function importar(txt){
+  const d=JSON.parse(txt.replace(/^\uFEFF/,""));
+  if(!d||!d.forja)throw new Error("não é um arquivo da Forja");
+  const cr=d.tipo==="criatura"?[d.dados]:d.criaturas||[],it=d.tipo==="item"?[d.dados]:d.itens||[],ids=new Map();
+  let n=0;
+  // Nunca sobrescreve: igual é reaproveitado, id repetido com conteúdo diferente vira um novo.
+  for(const[l,dest,molde]of[[cr,S.criaturas,novaCriatura],[it,S.itens,novoItem]])for(const x of l){
+    if(!x||typeof x!=="object")continue;
+    const o=limpar(x,molde()),antigo=o.id,igual=dest.find(y=>y.id===o.id);
+    if(!o.nome.trim())o.nome="Importado";
+    n++;
+    if(igual){if(JSON.stringify(limpar(igual,{...molde(),id:o.id}))===JSON.stringify(o))continue;o.id=uid();ids.set(antigo,o.id)}
+    dest.push(o);
+  }
+  for(const x of d.encontros||[]){
+    const e=limparEncontro(x);
+    e.grupos.forEach(g=>g.ref=ids.get(g.ref)||g.ref);
+    if(S.encontros.some(y=>y.id===e.id))e.id=uid();
+    S.encontros.push(e);n++;
+  }
+  if(!n)throw new Error("nada para importar no arquivo");
+  return n;
+}
+
+/* ---------- Eventos (delegação única) ---------- */
+function novaAcao(tipo,nome,extra={}){return{tipo,nome,qtd:1,area:false,dano:"",dtipo:"cortante",texto:"",modo:"auto",atrib:"Destreza",bonus:"",rec:"5–6",...extra}}
+function addAcao(a){S.c.acoes.push(a);S.c.auto=false}
+function inserirTexto(nome,t){addAcao(novaAcao("traco",nome,{texto:t}));toast(nome+" inserido nos blocos.")}
+function aplicar(forcar){
+  const s=sugestao(S.c.nd,S.c.arq);
+  if(!forcar&&!S.c.auto){delete s.acoes;delete s.resLend;delete s.usosLend}else S.c.auto=true;
+  Object.assign(S.c,s);
+}
+const A={
+  tour:()=>irPara(0),
+  "tour-prox":()=>irPara(S.tour+1),
+  "tour-volta":()=>irPara(S.tour-1),
+  "tour-sai":()=>irPara(null),
+  tab:id=>{S.tab=id},
+  aplicar:()=>{if(S.c.auto)aplicar(true);else confirmar("Trocar os ataques atuais pelos sugeridos?",()=>aplicar(true))},
+  "nova-c":()=>{S.c=novaCriatura();toast("Bancada limpa. A anterior continua no Grimório se tinha nome.")},
+  duplicar:()=>{
+    const nd=$("#nd-copia").value;
+    if(!S.c.nome.trim())S.c.nome="Criatura";
+    salvar(); // garante o original no Grimório
+    S.c={...reescalar(S.c,nd),id:uid(),nome:`${S.c.nome} (ND ${nd})`};
+    toast("Cópia criada. O original continua no Grimório.");
+  },
+  "novo-i":()=>{S.i=novoItem();toast("Bancada limpa. O anterior continua no Grimório se tinha nome.")},
+  bloco:id=>{
+    const f=formulas(Math.max(1,calcular(S.c).dpr/2||5))[0];
+    if(id==="ataque")addAcao(novaAcao("acao","Novo Ataque",{dano:f,texto:"Alcance 1,5 m."}));
+    if(id==="multi"){const a=S.c.acoes.find(a=>a.tipo==="acao");if(a){a.qtd=num(a.qtd)+1;S.c.auto=false}else addAcao(novaAcao("acao","Ataque",{qtd:2,dano:f}))}
+    if(id==="recarga")addAcao(novaAcao("recarga","Sopro",{area:true,dano:formulas(Math.max(5,calcular(S.c).dpr*.75))[0],dtipo:"ígneo",texto:"Cone de 9 m."}));
+    if(id==="bonus")addAcao(novaAcao("bonus","Passo Ágil",{texto:"Usa a ação Correr ou Desengajar."}));
+    if(id==="reacao")addAcao(novaAcao("reacao","Aparar",{texto:"Gatilho: é atingida por um ataque corpo a corpo. Resposta: soma o PB à CA contra esse ataque."}));
+    if(id==="lendaria"){S.c.usosLend=num(S.c.usosLend)||3;addAcao(novaAcao("lendaria","Golpe Lendário",{dano:f,texto:"Faz um ataque."}))}
+    if(id==="reslend")S.c.resLend=num(S.c.resLend)||3;
+    if(id==="traco")addAcao(novaAcao("traco","Novo Traço"));
+  },
+  maestria:()=>{const m=$("#maes").value;inserirTexto("Maestria: "+m,MAESTRIA[m])},
+  condicao:()=>{const c=$("#cond").value;inserirTexto("Impõe "+c,COND[c])},
+  "rm-acao":id=>{S.c.acoes.splice(+id,1);S.c.auto=false},
+  formula:id=>{addAcao(novaAcao("acao","Novo Ataque",{dano:id}));toast("Ataque criado com "+id)},
+  hab:()=>{S.i.habs.push({nome:"",ativ:"Ação",custo:0,texto:""})},
+  "rm-hab":id=>{S.i.habs.splice(+id,1)},
+  pj:()=>{if(S.niveis.length<12)S.niveis.push(S.niveis.at(-1)||1)},
+  "rm-pj":id=>{S.niveis.splice(+id,1)},
+  modelo:()=>{
+    const m=MODELOS.find(m=>m.nome===$("#modelo").value);
+    const usar=()=>{S.c={...deModelo(m),id:uid()};toast(m.nome+" na bancada. Ajuste à vontade.")};
+    if(!S.c.nome.trim()&&!S.c.auto)confirmar("A criatura na bancada não tem nome e será perdida. Trocar pelo modelo?",usar);else usar();
+  },
+  grupo:()=>{S.grupos.push({ref:"nd:1/4",qtd:1})},
+  "rm-grupo":id=>{S.grupos.splice(+id,1)},
+  simular:()=>{S.res={...simular(S.niveis,grupos().flatMap(g=>Array(g.qtd).fill(g.c))),de:assinatura()}},
+  "salvar-enc":()=>{
+    // "Na bancada" muda depois; o encontro guarda a criatura em si.
+    if(S.grupos.some(g=>!g.ref)){if(!S.c.nome.trim())S.c.nome="Criatura";S.grupos.forEach(g=>g.ref=g.ref||S.c.id)}
+    if(!S.encNome.trim())S.encNome="Encontro "+(S.encontros.length+1);
+    const e=structuredClone({id:S.encId||uid(),nome:S.encNome,niveis:S.niveis,grupos:S.grupos}),k=S.encontros.findIndex(x=>x.id===e.id);
+    if(k>=0)S.encontros[k]=e;else S.encontros.push(e);
+    S.encId=e.id;toast("Encontro salvo no Grimório.");
+  },
+  "novo-enc":()=>{S.encId="";S.encNome="";S.grupos=[{ref:"",qtd:1}]},
+  "abrir-enc":id=>{const e=S.encontros.find(e=>e.id===id);if(e){Object.assign(S,structuredClone({encId:e.id,encNome:e.nome,niveis:e.niveis,grupos:e.grupos}));S.tab="sim"}},
+  "exp-enc":id=>{const e=S.encontros.find(e=>e.id===id);baixar(e.nome,{forja:1,tipo:"encontro",criaturas:S.criaturas.filter(c=>e.grupos.some(g=>g.ref===c.id)),encontros:[e]})},
+  "del-enc":id=>{const e=S.encontros.find(e=>e.id===id);confirmar(`Excluir "${e.nome}"? As criaturas continuam no Grimório.`,()=>{S.encontros=S.encontros.filter(x=>x.id!==id);if(S.encId===id)S.encId=""})},
+  abrir:id=>{const[t,k]=id.split(":");const x=(t==="c"?S.criaturas:S.itens).find(x=>x.id===k);if(x){S[t]=structuredClone(x);S.tab=t==="c"?"criatura":"item"}},
+  del:id=>{const[t,k]=id.split(":"),l=t==="c"?"criaturas":"itens",x=S[l].find(x=>x.id===k);confirmar(`Excluir "${x.nome}"? Não dá para desfazer.`,()=>{S[l]=S[l].filter(y=>y.id!==k);if(S[t].id===k)S[t]=t==="c"?novaCriatura():novoItem()})},
+  exp:id=>{const[t,k]=id.split(":");const x=(t==="c"?S.criaturas:S.itens).find(x=>x.id===k);baixar(x.nome,individual(t,x))},
+  escudo:id=>{const c=S.criaturas.find(x=>x.id===id);baixar(c.nome+"_escudo",paraEscudo(c))},
+  "exp-tudo":()=>baixar("compendio_forja",{forja:1,criaturas:S.criaturas,itens:S.itens,encontros:S.encontros}),
+  importar:()=>$("#file").click(),
+  print:()=>print(),
+  ver:()=>$("#right").scrollIntoView({behavior:"smooth"}),
+  sim:()=>{$("#modal").hidden=true;const f=aoConfirmar;aoConfirmar=null;f&&f()},
+  nao:()=>{$("#modal").hidden=true;aoConfirmar=null}
+};
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-action]");
+  if(!el||!A[el.dataset.action])return;
+  A[el.dataset.action](el.dataset.id);
+  if(["ver","print","importar"].includes(el.dataset.action))return;
+  salvar();render();
+  if(el.dataset.action.startsWith("tour"))focarTutorial();
+});
+document.addEventListener("input",e=>{
+  const el=e.target,a=el.dataset.action,p=el.dataset.id;
+  if(a==="conv"){$("#conv").innerHTML=num(el.value)>0?formulas(num(el.value)).map(f=>btn(f,"formula",f)).join(""):"";return}
+  if(a!=="bind")return;
+  const[o,k]=obj(p);
+  o[k]=el.type==="checkbox"?el.checked:el.type==="number"?num(el.value):el.value;
+  if(p.startsWith("c.acoes"))S.c.auto=false;
+  if(p==="c.nd"||p==="c.arq")aplicar(false);
+  if(p.endsWith(".ref")){salvar();preview();return}
+  salvar();
+  if(el.tagName==="SELECT"&&(p==="c.nd"||p==="c.arq"||p.startsWith("c.")&&/\.(tipo|modo)$/.test(p))||/^c\..*\.area$/.test(p)){render();$(`[data-id="${p}"]`)?.focus()}else preview();
+});
+document.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.dataset.action!=="arquivo"||!el.files[0])return;
+  const f=el.files[0];
+  if(f.size>5e6){toast("Arquivo grande demais (máximo 5 MB).");el.value="";return}
+  f.text().then(t=>{const n=importar(t);salvar();render();toast(n+" importado(s).")}).catch(err=>toast("Não importei: "+err.message));
+  el.value="";
+});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("#modal").hidden)A.nao();else if(S.tour!==null){irPara(null);salvar();render()}});
+carregar();
+if(!S.tutorialVisto)irPara(0);
+render();
+</script>
+</body>
+</html>
